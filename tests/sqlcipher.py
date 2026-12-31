@@ -1,4 +1,4 @@
-"""Windows driver smoke test. Optionally use the previous DLL for a round trip."""
+"""Cross-platform driver smoke test. Optionally use the previous DLL for a round trip."""
 import ctypes as c
 from pathlib import Path
 import secrets
@@ -7,7 +7,8 @@ import tempfile
 
 
 def load(path):
-    lib = c.CDLL(str(Path(path).resolve()), winmode=0x800)  # System32 dependencies only
+    options = {"winmode": 0x800} if sys.platform == "win32" else {}
+    lib = c.CDLL(str(Path(path).resolve()), **options)
     ptr = c.c_void_p
     lib.sqlite3_open_v2.argtypes = [c.c_char_p, c.POINTER(ptr), c.c_int, c.c_char_p]
     lib.sqlite3_key.argtypes = [ptr, c.c_char_p, c.c_int]
@@ -63,4 +64,7 @@ if __name__ == "__main__":
         assert run(new, path, key, query) == [b"BB"]
         run(new, path, secrets.token_bytes(32), query, reject=True)
         assert run(previous, path, key, query) == [b"BB"]
+        assert new.sqlite3_shutdown() == 0
+        if previous is not new:
+            assert previous.sqlite3_shutdown() == 0
         print("PASS encrypted read/write, reopen, wrong-key rejection and rollback from", version)
