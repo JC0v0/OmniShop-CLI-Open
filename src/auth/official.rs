@@ -79,7 +79,7 @@ fn portal_command(exe: &Path, profile: &Path, url: &str, private: bool) -> Comma
                 "--disable-sync",
                 "--disable-background-mode",
             ]);
-    if private { command.arg(if cfg!(unix) || exe.ends_with("chrome.exe") {"--incognito"} else {"--inprivate"}); }
+    if private { command.arg(if !exe.ends_with("msedge.exe") {"--incognito"} else {"--inprivate"}); }
     command.arg(url)
         .stdin(Stdio::null())
         .stdout(Stdio::null())

@@ -26,6 +26,7 @@ jobs:
           bash scripts/dev.sh --setup --test
       - name: Check CLI entry points without a store login
         run: |
+          python3 -I tests/unix_console.py
           ./omnishop --version
           ./omnishop account list | jq -e '.status == "ok" and .data.accounts == []'
           for module in douyin compass feige pdd kuaishou; do

@@ -6,7 +6,6 @@ use std::{fs::File, io::Write, os::windows::io::AsRawHandle};
 #[cfg(windows)]
 use windows_sys::Win32::System::Console::*;
 use zeroize::Zeroizing;
-#[cfg(windows)]
 const LOCKED: &str = "vault_locked";
 #[cfg(windows)]
 struct Restore(File, u32);
