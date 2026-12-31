@@ -1,0 +1,12 @@
+[
+  {"key":"trade","name":"交易","page":"/zones/trade-management","path":"/rest/business/gateway/trade/shopOverview","title":"全店成交概览"},
+  {"key":"refunds","name":"退款","page":"/zones/trade-management","path":"/rest/business/gateway/trade/shopRefundOverview","title":"全店退款概览"},
+  {"key":"trend","name":"成交趋势","page":"/zones/trade-management","path":"/rest/business/gateway/trade/shopTrend","title":"全店成交趋势"},
+  {"key":"refundTrend","name":"退款趋势","page":"/zones/trade-management","path":"/rest/business/gateway/trade/shopRefundTrend","title":"全店退款趋势"},
+  {"key":"products","name":"商品分析","page":"/zones/goodsManagement/goods_list","path":"/rest/business/analysis/commodity/list/itemList","title":"商品成交与库存分析"},
+  {"key":"aftersales","name":"售后","page":"/zone/refund/list","path":"/rest/pc/aftersales/schema/refund/list/pagination","title":"按申请时间查售后"},
+  {"key":"returns","name":"退货退款申请","page":"/zone/refund/list","path":"/rest/pc/aftersales/schema/refund/list/pagination","title":"申请日内全部状态的退货退款申请数"},
+  {"key":"goods","name":"商品","page":"/zone/goods/v1/list","path":"/rest/pc/product/manage/kcf/item/manager/queryList","title":"当前在售商品"},
+  {"key":"packages","name":"包裹中心","page":"/zone/supply/logistics","path":"/gateway/pc/scm/fulfil/query/delivery/order/list","title":"按发货时间查包裹发货单"},
+  {"key":"orders","name":"订单","page":"/zone/order/list","path":"/gateway/app/tts/ks/seller/order/query/v3","title":"按下单时间查订单"}
+]

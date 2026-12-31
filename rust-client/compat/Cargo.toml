@@ -1,0 +1,13 @@
+[package]
+name="shop-data"
+version="1.1.223"
+edition="2021"
+publish=false
+[[bin]]
+name="shop-data"
+path="../../item223-http/r2/rust-client/src/main.rs"
+[dependencies]
+chrono={version="0.4",default-features=false,features=["clock","std"]}
+shop-data-client={path="../../item223-http/r2/rust-client"}
+clap={version="4",default-features=false,features=["std","derive","help","usage","error-context"]}
+serde_json="1"

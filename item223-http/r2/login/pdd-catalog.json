@@ -1,0 +1,19 @@
+[
+  {"key":"trade","name":"交易","page":"/sycm/stores_data/operation","path":"/sydney/api/mallTrade/queryMallTradeList","title":"成交和成功退款"},
+  {"key":"quality","name":"售后质量","page":"/sycm/goods_quality/detail","path":"/sydney/api/saleQuality/querySaleQualityDetailInfo","title":"退款及平台介入"},
+  {"key":"service","name":"客服质量","page":"/sycm/goods_quality/customer","path":"/sydney/api/customer/querySpecifiedDayServiceQuality","title":"回复时长、回复率和客服销售额"},
+  {"key":"score","name":"体验分","page":"/sycm/goods_quality/help","path":"/sydney/api/mallService/getMallServeScoreV2","title":"当前服务体验分及来源日期"},
+  {"key":"stars","name":"星级","page":"/sycm/goods_quality/pilot_mall","path":"/sydney/api/mallNavigator/queryUpgradeMallNavigatorList","title":"综合星级和综合排名"},
+  {"key":"dsr","name":"评价概况","page":"/sycm/goods_quality/comment","path":"/sydney/api/saleQuality/queryMallDsrVOListSpecialDays","title":"近90天评价与评价分排名"},
+  {"key":"overview","name":"客服概况","page":"/mms-chat/overview/service","path":"/desert/stat/mallMonthServiceData","title":"咨询、接待、人工响应和投诉"},
+  {"key":"staff","name":"客服绩效","page":"/mms-chat/overview/merchant","path":"/chats/csReportDetail","title":"各客服当日业绩和响应情况"},
+  {"key":"history","name":"历史会话","page":"/mms-chat/search","path":"/latitude/search/message/getMessagesUsers","title":"按日查询聊天对象数，正文用 sessions"},
+  {"key":"products","name":"商品","page":"/goods/goods_list","path":"/vodka/v2/mms/query/display/mall/goodsList","title":"当前在售商品"},
+  {"key":"reviews","name":"评价","page":"/goods/evaluation/index","path":"/saturn/reviews/list","title":"评价列表"},
+  {"key":"aftersales","name":"售后","page":"/aftersales/aftersale_list","path":"/mercury/mms/afterSales/queryList","title":"按申请日查售后"},
+  {"key":"returns","name":"退货退款申请","page":"/aftersales/aftersale_list","path":"/mercury/mms/afterSales/queryList","title":"申请日内全部状态的退货退款申请数"},
+  {"key":"orders","name":"订单","page":"/orders/list?tab=0","path":"/mangkhut/mms/recentOrderList","title":"按下单时间查订单"},
+  {"key":"parcels","name":"包裹中心","page":"/express/package","path":"/express_base/new/pack/center/list/get","title":"按发货日查发货包裹"},
+  {"key":"invoices","name":"发票","page":"/invoice/center","path":"/omaisms/invoice/invoice_list","title":"按申请日查待开票"},
+  {"key":"pending","name":"待开票队列","page":"/invoice/center","path":"/omaisms/invoice/invoice_list","title":"发票中心默认日期范围内的待开票记录"}
+]

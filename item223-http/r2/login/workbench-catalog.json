@@ -1,0 +1,209 @@
+[
+  {
+    "key": "orders",
+    "name": "订单",
+    "path": "/ffa/morder/order/list",
+    "endpoints": [
+      {
+        "id": "orders.daily",
+        "title": "昨日下单总量",
+        "path": "/api/order/searchlist"
+      },
+      {
+        "id": "orders.pending",
+        "title": "订单待办",
+        "path": "/api/order/tabcnt"
+      }
+    ]
+  },
+  {
+    "key": "parcels",
+    "name": "包裹中心",
+    "path": "/ffa/logistics/parcelCenter",
+    "endpoints": [
+      {
+        "id": "parcels.daily",
+        "title": "昨日发货包裹及当前物流状态",
+        "path": "/shopuser/power/getPackageFastTagInfo"
+      },
+      {
+        "id": "parcels.returns",
+        "title": "昨日退货包裹及当前物流状态",
+        "path": "/shopuser/power/getPackageFastTagInfo"
+      }
+    ]
+  },
+  {
+    "key": "aftersales",
+    "name": "售后",
+    "path": "/ffa/merchant-aftersale-workbench/aftersale/list",
+    "endpoints": [
+      {
+        "id": "aftersales.daily",
+        "title": "昨日售后申请",
+        "path": "/after_sale/pc/list"
+      },
+      {
+        "id": "aftersales.returns",
+        "title": "昨日退货退款申请",
+        "path": "/after_sale/pc/list"
+      },
+      {
+        "id": "aftersales.pending",
+        "title": "售后待办",
+        "path": "/shopuser/aftersale/counts"
+      }
+    ]
+  },
+  {
+    "key": "reviews",
+    "name": "评价",
+    "path": "/ffa/maftersale/comment/review-overview",
+    "endpoints": [
+      {
+        "id": "reviews.daily",
+        "title": "昨日订单评价",
+        "path": "/product/tcomment/commentList"
+      },
+      {
+        "id": "reviews.summary",
+        "title": "评价概况",
+        "path": "/product/tcomment/statistics"
+      },
+      {
+        "id": "reviews.pending",
+        "title": "未回复中差评",
+        "path": "/product/tcomment/getUnreplyNegativeCommentCount"
+      }
+    ]
+  },
+  {
+    "key": "invoices",
+    "name": "发票",
+    "path": "/ffa/morder/receipt/list",
+    "endpoints": [
+      {
+        "id": "invoices.daily",
+        "title": "昨日消费者开票申请",
+        "path": "/order/invoice/list"
+      },
+      {
+        "id": "invoices.pending",
+        "title": "待开票及待红冲",
+        "path": "/order/invoice/get_counts"
+      },
+      {
+        "id": "invoices.list",
+        "title": "默认时段待开票列表",
+        "path": "/order/invoice/list"
+      }
+    ]
+  },
+  {
+    "key": "feige",
+    "name": "飞鸽",
+    "path": "/pc_seller_v2/main/data/shopData/index",
+    "endpoints": [
+      {
+        "id": "feige.daily",
+        "title": "昨日店铺接待与业绩",
+        "path": "/backstage/data/shop_data_list_v2"
+      },
+      {
+        "id": "feige.hourly",
+        "title": "昨日分时数据",
+        "path": "/backstage/data/shop_data_list_v2"
+      },
+      {
+        "id": "feige.core",
+        "title": "昨日店铺核心指标",
+        "path": "/backstage/data/shop_core_data"
+      },
+      {
+        "id": "feige.staff",
+        "title": "昨日个人绩效",
+        "path": "/backstage/queryStaffData"
+      },
+      {
+        "id": "feige.groups",
+        "title": "昨日客服分组",
+        "path": "/backstage/queryStaffData"
+      },
+      {
+        "id": "feige.logs",
+        "title": "昨日客服日志",
+        "path": "/backstage/queryStaffLog"
+      },
+      {
+        "id": "feige.quality",
+        "title": "昨日服务质检",
+        "path": "/backstage/getServiceProblemDataV2"
+      },
+      {
+        "id": "feige.problems",
+        "title": "昨日问题会话数量",
+        "path": "/backstage/getMannerConversationListV3"
+      },
+      {
+        "id": "feige.voice",
+        "title": "昨日消费者问题分布",
+        "path": "/backstage/getVocTotalDistribution"
+      },
+      {
+        "id": "feige.history",
+        "title": "昨日历史会话数量",
+        "path": "/backstage/fuzzySearchConversation"
+      },
+      {
+        "id": "feige.status",
+        "title": "客服状态快照",
+        "path": "/backstage/onlineservice"
+      },
+      {
+        "id": "feige.exam",
+        "title": "客服考试记录数量",
+        "path": "/backstage/getServiceExamList"
+      },
+      {
+        "id": "feige.tickets",
+        "title": "服务工单列表统计",
+        "path": "/backstage/task_order/list"
+      },
+      {
+        "id": "feige.robot",
+        "title": "机器人实时接待",
+        "path": "/pigeon_robot/dataBoard/realtime/overview"
+      },
+      {
+        "id": "feige.questions",
+        "title": "机器人问题统计",
+        "path": "/pigeon_robot/dataBoard/realtime/questions"
+      },
+      {
+        "id": "feige.products",
+        "title": "机器人商品统计",
+        "path": "/pigeon_robot/dataBoard/realtime/products"
+      },
+      {
+        "id": "feige.today",
+        "title": "今日截至查询时的店铺看板",
+        "path": "/backstage/data/shop_core_data"
+      },
+      {
+        "id": "feige.gold",
+        "title": "金牌评定当月指标",
+        "path": "/backstage/goldMedal/metricDetail"
+      },
+      {
+        "id": "feige.ranking",
+        "title": "金牌评定同行排名",
+        "path": "/backstage/goldMedal/peerRanking"
+      },
+      {
+        "id": "feige.issues",
+        "title": "消费者问题按对象统计",
+        "path": "/backstage/getVocListByObject"
+      }
+    ]
+  }
+]
