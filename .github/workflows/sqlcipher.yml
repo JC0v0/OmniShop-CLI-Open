@@ -34,13 +34,17 @@ jobs:
           make sqlite3.c
           cd ../openssl-3.5.9
           ./Configure mingw64 --cross-compile-prefix=x86_64-w64-mingw32- no-shared no-tests no-module no-dso no-autoload-config
-          make -s -j"$(nproc)" build_libs
+          make -s -j"$(nproc)" build_generated
+          make -s -j"$(nproc)" libcrypto.a
       - name: Link standalone DLL and collect licenses
         run: |
           set -euo pipefail
           mkdir dist
+          # MinGW runs the atexit handler on unload. Avoid duplicate cleanup in DllMain.
+          # Keep stderr reserved for the CLI, including on a rejected database key.
           x86_64-w64-mingw32-gcc -O2 -shared -static-libgcc -s -Wl,--no-insert-timestamp \
             '-DSQLITE_API=__declspec(dllexport)' -DSQLITE_THREADSAFE=1 -DSQLITE_TEMP_STORE=2 \
+            -DSQLCIPHER_OMIT_DLLMAIN -DSQLCIPHER_OMIT_DEFAULT_LOGGING \
             -DSQLITE_HAS_CODEC -DSQLITE_EXTRA_INIT=sqlcipher_extra_init \
             -DSQLITE_EXTRA_SHUTDOWN=sqlcipher_extra_shutdown -DSQLITE_OMIT_LOAD_EXTENSION \
             -Iopenssl-3.5.9/include sqlcipher/sqlite3.c openssl-3.5.9/libcrypto.a \
