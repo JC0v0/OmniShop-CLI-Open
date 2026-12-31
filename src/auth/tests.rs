@@ -187,9 +187,9 @@ fn encrypted_sqlite_restart_wrong_key_and_plaintext_fail_closed() {
     assert!(v.lock(&account, false).unwrap().record().unwrap().subject == p.subject);
     drop(v);
     let plain = temp.path().join("plain");
-    windows::private_root(&plain).unwrap();
+    storage::private_root(&plain).unwrap();
     let path = plain.join("accounts.db");
-    let status=Child::new("python.exe").args(["-I","-c","import sqlite3,sys; db=sqlite3.connect(sys.argv[1]); db.execute('create table demo(id)'); db.close()"]).arg(&path).status().unwrap();
+    let status=Child::new(if cfg!(windows) { "python.exe" } else { "python3" }).args(["-I","-c","import sqlite3,sys; db=sqlite3.connect(sys.argv[1]); db.execute('create table demo(id)'); db.close()"]).arg(&path).status().unwrap();
     assert!(status.success());
     let old = fs::read(&path).unwrap();
     assert!(old.starts_with(b"SQLite format 3\0"));
@@ -200,7 +200,12 @@ fn encrypted_sqlite_restart_wrong_key_and_plaintext_fail_closed() {
     unchanged(&path, &old);
     let unsafe_root = temp.path().join("unprotected");
     fs::create_dir(&unsafe_root).unwrap();
-    assert!(windows::private_root(&unsafe_root).is_err());
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&unsafe_root, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    assert!(storage::private_root(&unsafe_root).is_err());
 }
 #[test]
 fn isolation_rename_conflicts_atomic_rollback_and_revocation() {

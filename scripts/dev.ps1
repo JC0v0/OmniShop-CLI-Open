@@ -8,47 +8,46 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if (!$IsWindows) { throw 'Use bash scripts/dev.sh on macOS or Linux.' }
 function Invoke-DevCommand([string]$Program, [string[]]$Arguments) {
     & $Program @Arguments
     if ($LASTEXITCODE -ne 0) { throw "$Program $Arguments failed ($LASTEXITCODE)" }
 }
 function Initialize-SqlCipher([string]$NativeDir, [switch]$Setup) {
     $dll = Join-Path $NativeDir 'e_sqlcipher.dll'
-    $dllHash = '895C0F5203352446F159D7780021B69B280DEC6347C434C7A643AD6B7D0D883B'
-    if (Test-Path -LiteralPath $dll) {
-        if ((Get-FileHash -LiteralPath $dll -Algorithm SHA256).Hash -ne $dllHash) {
+    $pins = @(Get-Content -LiteralPath (Join-Path $NativeDir 'SHA256SUMS') | Where-Object { $_ -cmatch '^[0-9a-f]{64}  e_sqlcipher\.dll$' })
+    if ($pins.Count -ne 1) { throw 'Invalid native/SHA256SUMS' }
+    $expected = $pins[0].Substring(0,64)
+    $upgrade = Test-Path -LiteralPath $dll
+    if ($upgrade) {
+        $current = (Get-FileHash -LiteralPath $dll -Algorithm SHA256).Hash
+        if ($current -eq $expected) { return }
+        # Only replace the exact 4.5.2 build previously installed by this project.
+        if ($current -ne '895C0F5203352446F159D7780021B69B280DEC6347C434C7A643AD6B7D0D883B') {
             throw 'SQLCipher verification failed. Existing DLL left unchanged. See native/README.md.'
         }
-        return
-    }
-    if (!$Setup) { throw 'Missing SQLCipher. Run pwsh -File .\scripts\dev.ps1 -Setup.' }
+        if (!$Setup) { throw 'SQLCipher upgrade required. Run pwsh -File .\scripts\dev.ps1 -Setup.' }
+    } elseif (!$Setup) { throw 'Missing SQLCipher. Run pwsh -File .\scripts\dev.ps1 -Setup.' }
 
-    $uri = 'https://api.nuget.org/v3-flatcontainer/sqlitepclraw.lib.e_sqlcipher/2.1.11/sqlitepclraw.lib.e_sqlcipher.2.1.11.nupkg'
-    $packageHash = '461EF5DD142784B44B22662F853DD5DE7A2D28E9C98E0165F26733D81A355696'
-    [void][IO.Directory]::CreateDirectory($NativeDir)
-    $temp = Join-Path $NativeDir ([IO.Path]::GetRandomFileName())
-    $package = "$temp.nupkg"
-    $staged = "$temp.tmp"
+    $uri = 'https://github.com/JC0v0/OmniShop-CLI-Open/releases/download/sqlcipher-4.22.0-r1/e_sqlcipher.dll'
+    $staged = Join-Path $NativeDir ([IO.Path]::GetRandomFileName() + '.tmp')
     try {
-        Write-Host 'Downloading SQLCipher for Windows x64 from NuGet...'
-        Invoke-WebRequest -Uri $uri -OutFile $package -TimeoutSec 120
-        if ((Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash -ne $packageHash) {
-            throw 'SQLCipher NuGet package verification failed. See native/README.md.'
-        }
-        $zip = [IO.Compression.ZipFile]::OpenRead($package)
-        try {
-            $entry = $zip.GetEntry('runtimes/win-x64/native/e_sqlcipher.dll')
-            if (!$entry) { throw 'SQLCipher Windows x64 DLL missing from NuGet package.' }
-            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $staged)
-        } finally { $zip.Dispose() }
-        if ((Get-FileHash -LiteralPath $staged -Algorithm SHA256).Hash -ne $dllHash) {
+        Write-Host 'Downloading SQLCipher 4.22.0 for Windows x64 from GitHub Releases...'
+        Invoke-WebRequest -Uri $uri -OutFile $staged -TimeoutSec 120
+        if ((Get-FileHash -LiteralPath $staged -Algorithm SHA256).Hash -ne $expected) {
             throw 'SQLCipher verification failed. Downloaded DLL discarded. See native/README.md.'
         }
-        # Publish only a verified file, without replacing a concurrent installation.
-        [IO.File]::Move($staged, $dll)
+        if ($upgrade) {
+            $backup = Join-Path $NativeDir 'e_sqlcipher-4.5.2.dll'
+            if ((Test-Path -LiteralPath $backup) -or (Get-FileHash -LiteralPath $dll).Hash -ne $current) {
+                throw 'SQLCipher files changed or backup already exists. See native/README.md.'
+            }
+            [IO.File]::Replace($staged, $dll, $backup)
+        } else {
+            [IO.File]::Move($staged, $dll)
+        }
     } finally {
         [IO.File]::Delete($staged)
-        [IO.File]::Delete($package)
     }
 }
 $root = Split-Path -Parent $PSScriptRoot

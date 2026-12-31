@@ -2,6 +2,7 @@
 //! Session IDs are random local handles, not hashes of user-provided identities.
 use super::*;
 use std::io::{Read, Write};
+#[cfg(windows)]
 use std::os::windows::process::CommandExt;
 use std::process::{Command as Child, Stdio};
 
@@ -171,9 +172,10 @@ pub(super) fn invoke_bounded(req: impl Serialize, script: (&'static str, &'stati
         return Err("login_runtime_missing");
     }
     let missing = "login_runtime_missing";
-    let mut cmd = Child::new("node.exe");
+    let mut cmd = Child::new(if cfg!(windows) { "node.exe" } else { "node" });
+    #[cfg(windows)]
+    cmd.creation_flags(0x08000000);
     cmd.current_dir(&runtime)
-        .creation_flags(0x08000000)
         .args(["--input-type=module", "-e", source])
         .env_remove("NODE_OPTIONS")
         .env_remove("NODE_PATH")
@@ -485,10 +487,8 @@ fn read_client(input: impl Read) -> Result<Credentials> {
     Ok(creds)
 }
 fn client_credentials() -> Result<Credentials> {
-    use std::os::windows::io::AsRawHandle;
-    use windows_sys::Win32::Storage::FileSystem::{GetFileType, FILE_TYPE_PIPE};
     let input = std::io::stdin();
-    if unsafe { GetFileType(input.as_raw_handle()) } != FILE_TYPE_PIPE {
+    if !storage::stdin_is_pipe() {
         return Err(INPUT);
     }
     read_client(input.lock())

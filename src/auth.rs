@@ -16,11 +16,14 @@ mod pdd;
 mod kuaishou;
 mod kuaishou_session;
 mod douyin;
+#[cfg_attr(unix, path = "auth/unix_vault.rs")]
 mod user_vault;
 mod official;
 #[cfg(test)]
 mod tests;
-mod windows;
+#[cfg_attr(windows, path = "auth/windows.rs")]
+#[cfg_attr(unix, path = "auth/unix.rs")]
+mod storage;
 use crate::args::{Cli, CredCommand};
 use crate::{
     args::{AuthCommand, Command, StockinCommand},
@@ -34,7 +37,7 @@ use std::{
     path::{Path, PathBuf},
     time::{SystemTime, UNIX_EPOCH},
 };
-use windows::regular;
+use storage::regular;
 use zeroize::{Zeroize, Zeroizing};
 
 pub fn execute(cli: &Cli) -> Result<Value> {
@@ -340,13 +343,13 @@ const PROFILE_INVALID: &str = "profile_unverified";
 // the actual profile committed for it is still the one at the recorded path.
 #[derive(Serialize, Deserialize, PartialEq, Eq, Clone)]
 struct ProfileStamp {
-    root: windows::DirectoryId,
-    default: windows::DirectoryId,
+    root: storage::DirectoryId,
+    default: storage::DirectoryId,
 }
 impl ProfileStamp {
     fn inspect(root: &Path) -> Result<Self> {
-        let id = windows::directory_id(root).map_err(|_| PROFILE_INVALID)?;
-        let default = windows::directory_id(&root.join("Default")).map_err(|_| PROFILE_INVALID)?;
+        let id = storage::directory_id(root).map_err(|_| PROFILE_INVALID)?;
+        let default = storage::directory_id(&root.join("Default")).map_err(|_| PROFILE_INVALID)?;
         for file in [
             root.join("Local State"),
             root.join("Default").join("Preferences"),
@@ -530,7 +533,7 @@ impl Vault {
         if key.is_empty() {
             return Err("vault_locked");
         }
-        windows::private_root(&root)?;
+        storage::private_root(&root)?;
         let db = cipher::Db::open(&root, key, create)?;
         Ok(Self(root, db))
     }

@@ -8,6 +8,9 @@ use std::{io::{self, IsTerminal}, process::ExitCode};
 
 // Windows PowerShell 5.1 reads pipes using the active console code page.
 fn print_json(value: serde_json::Value) {
+    #[cfg(unix)]
+    let cp = 65001;
+    #[cfg(windows)]
     let cp = unsafe { windows_sys::Win32::System::Console::GetConsoleOutputCP() };
     if io::stdout().is_terminal() || matches!(cp, 0 | 65001) {
         println!("{value}");
@@ -166,7 +169,7 @@ fn main() -> ExitCode {
                     "browser_unavailable" => "未找到可使用的 Microsoft Edge。",
                     "login_interrupted" => "登录窗口异常退出，未建立绑定。",
                     "login_runtime_missing" => "登录组件未就绪，请在项目根目录运行 dev.ps1 -Setup。",
-                    "windows_key_unavailable" => "当前 Windows 用户无法解锁原抖店会话，原数据未替换。",
+                    "windows_key_unavailable" => "此账号库由原 Windows 用户保护，请在原系统使用。",
                     "login_input_invalid" => "请输入正确的抖店邮箱和密码，或 11 位手机号。",
                     "login_form_changed" => "未识别到抖店官方登录表单，已停止填写。",
                     "login_timeout" => "登录超时，请重新登录并在窗口内完成验证、选店。",

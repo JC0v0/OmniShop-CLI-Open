@@ -1,5 +1,5 @@
 //! Explicit sign-in. Keep login details out of command arguments and logs.
-use super::{json, windows, Path, Platform, Provider, Result, Value, Verified, IO, UNAVAILABLE};
+use super::{json, storage, Path, Platform, Provider, Result, Value, Verified, IO, UNAVAILABLE};
 use std::{
     path::PathBuf,
     process::{Command, Stdio},
@@ -12,7 +12,7 @@ pub(super) fn open_kuaishou(remember: bool) -> Result<Value> {
     let _profile_guard;
     let profile = if remember {
         let path = crate::runtime::data()?.join("kuaishou-chrome-login-v1");
-        _profile_guard = windows::private(&path, true, true)?;
+        _profile_guard = storage::private(&path, true, true)?;
         path
     } else {
         temp = tempfile::tempdir().map_err(|_| IO)?;
@@ -40,6 +40,11 @@ impl Provider for Official {
 
 fn open(profile: &Path, url: &str, private: bool) -> Result<()> {
     let chrome = url == "https://s.kwaixiaodian.com/" || url == "https://syt.kwaixiaodian.com/";
+    #[cfg(target_os = "macos")]
+    let exe = PathBuf::from("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+    #[cfg(target_os = "linux")]
+    let exe = PathBuf::from("/usr/bin/google-chrome");
+    #[cfg(windows)]
     let exe = if chrome {
         [r"C:\Program Files\Google\Chrome\Application\chrome.exe",
          r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"]
@@ -74,7 +79,7 @@ fn portal_command(exe: &Path, profile: &Path, url: &str, private: bool) -> Comma
                 "--disable-sync",
                 "--disable-background-mode",
             ]);
-    if private { command.arg(if exe.ends_with("chrome.exe") {"--incognito"} else {"--inprivate"}); }
+    if private { command.arg(if cfg!(unix) || exe.ends_with("chrome.exe") {"--incognito"} else {"--inprivate"}); }
     command.arg(url)
         .stdin(Stdio::null())
         .stdout(Stdio::null())

@@ -1,9 +1,16 @@
 use super::Result;
+#[cfg(unix)]
+use super::storage::prompt;
+#[cfg(windows)]
 use std::{fs::File, io::Write, os::windows::io::AsRawHandle};
+#[cfg(windows)]
 use windows_sys::Win32::System::Console::*;
 use zeroize::Zeroizing;
+#[cfg(windows)]
 const LOCKED: &str = "vault_locked";
+#[cfg(windows)]
 struct Restore(File, u32);
+#[cfg(windows)]
 impl Drop for Restore {
     fn drop(&mut self) {
         unsafe {
@@ -12,6 +19,7 @@ impl Drop for Restore {
     }
 }
 // No stdin redirection, registry, environment, temporary file or web IPC.
+#[cfg(windows)]
 fn prompt(message: &str, minimum: usize) -> Result<Zeroizing<Vec<u8>>> {
     let input = File::options()
         .read(true)

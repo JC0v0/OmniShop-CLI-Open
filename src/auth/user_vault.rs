@@ -57,13 +57,13 @@ pub(super) fn open(root: PathBuf, create: bool) -> Result<Vault> {
     if !create && !root.try_exists().map_err(|_| IO)? {
         return Err(MISSING);
     }
-    let _root = windows::private(&root, true, create)?;
+    let _root = storage::private(&root, true, create)?;
     let path = root.join("sealed.key");
     let dir = root.join("store");
     let has_db = dir.join("accounts.db").try_exists().map_err(|_| IO)?;
     let key = if path.try_exists().map_err(|_| IO)? {
         let mut wrapped = Vec::new();
-        windows::private(&path, false, false)?
+        storage::private(&path, false, false)?
             .take(8193)
             .read_to_end(&mut wrapped)
             .map_err(|_| IO)?;
@@ -75,7 +75,7 @@ pub(super) fn open(root: PathBuf, create: bool) -> Result<Vault> {
         let mut secret = Zeroizing::new(vec![0; 32]);
         getrandom::fill(&mut secret).map_err(|_| IO)?;
         let wrapped = transform(&secret, true)?;
-        let mut out = windows::private(&path, false, true)?;
+        let mut out = storage::private(&path, false, true)?;
         out.write_all(&wrapped)
             .and_then(|_| out.sync_all())
             .map_err(|_| IO)?;

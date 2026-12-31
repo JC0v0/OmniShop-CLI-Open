@@ -1,5 +1,8 @@
 **/node_modules/
 /omnishop.exe
+/omnishop
+/native/*.so
+/native/*.dylib
 **/target/
 /data/
 /item223-http/

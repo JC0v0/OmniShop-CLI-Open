@@ -65,10 +65,8 @@ fn decode_form(stream: impl Read) -> Result<Form> {
     Ok(f)
 }
 pub(super) fn form_from_pipe() -> Result<Form> {
-    use std::os::windows::io::AsRawHandle;
-    use windows_sys::Win32::Storage::FileSystem::{GetFileType, FILE_TYPE_PIPE};
     let stdin = std::io::stdin();
-    if unsafe { GetFileType(stdin.as_raw_handle()) } != FILE_TYPE_PIPE {
+    if !storage::stdin_is_pipe() {
         return Err(INPUT);
     }
     decode_form(stdin.lock())

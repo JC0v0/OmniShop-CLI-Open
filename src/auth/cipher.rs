@@ -1,35 +1,55 @@
 //! SQLCipher only. No system SQLite fallback, no key text in SQL statements.
-use super::{windows::regular, Result, IO};
+use super::{storage::regular, Result, IO};
 use sha2::{Digest, Sha256};
 use std::{
     ffi::{c_char, c_void, CStr, CString},
     fs::File,
     io::Read,
-    os::windows::{ffi::OsStrExt, fs::OpenOptionsExt},
     path::Path,
     ptr::{null, null_mut},
-    sync::OnceLock,
+    sync::{Mutex, OnceLock},
 };
+#[cfg(windows)]
+use std::os::windows::{ffi::OsStrExt, fs::OpenOptionsExt};
+#[cfg(windows)]
 use windows_sys::Win32::System::LibraryLoader::{
     GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_SYSTEM32,
 };
 use zeroize::Zeroizing;
-const HASH: &str = "895c0f5203352446f159d7780021b69b280dec6347c434c7a643ad6b7d0d883b";
+const SUMS: &str = include_str!("../../native/SHA256SUMS");
+#[cfg(windows)]
+const LIB: &str = "e_sqlcipher.dll";
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+const LIB: &str = "libsqlcipher-linux-x64.so";
+#[cfg(all(target_os = "linux", target_arch = "aarch64"))]
+const LIB: &str = "libsqlcipher-linux-arm64.so";
+#[cfg(all(target_os = "macos", target_arch = "x86_64"))]
+const LIB: &str = "libsqlcipher-macos-x64.dylib";
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+const LIB: &str = "libsqlcipher-macos-arm64.dylib";
 const DRIVER: &str = "sqlcipher_unavailable";
 const BAD: &str = "unlock_failed_or_corrupt";
 const LOCKED: &str = "vault_locked";
 const FILE: &str = "accounts.db";
 type Ptr = *mut c_void;
-// Resolve only the pinned win-x64 build. Keep the module loaded for the process.
+// Retain the validated module for the entire process.
+unsafe fn symbol(module: Ptr, name: &CStr) -> Result<Ptr> {
+    #[cfg(windows)]
+    let address = GetProcAddress(module, name.as_ptr().cast()).ok_or(DRIVER)? as Ptr;
+    #[cfg(unix)]
+    let address = libc::dlsym(module, name.as_ptr());
+    if address.is_null() { Err(DRIVER) } else { Ok(address) }
+}
 macro_rules! functions {
     ($($name:ident: ($($arg:ty),*) -> $out:ty),+ $(,)?)=>{
         struct Api {$( $name:unsafe extern "C" fn($($arg),*)->$out, )+}
         unsafe fn resolve(module:Ptr)->Result<Api>{
-            Ok(Api{$($name:std::mem::transmute::<unsafe extern "system" fn()->isize,unsafe extern "C" fn($($arg),*)->$out>(GetProcAddress(module,concat!(stringify!($name),"\0").as_ptr()).ok_or(DRIVER)?),)+})
+            Ok(Api{$($name:std::mem::transmute::<Ptr,unsafe extern "C" fn($($arg),*)->$out>(symbol(module,CStr::from_bytes_with_nul_unchecked(concat!(stringify!($name),"\0").as_bytes()))?),)+})
         }
     }
 }
 functions! {
+ sqlite3_shutdown:()->i32,
  sqlite3_open_v2:(*const c_char,*mut Ptr,i32,*const c_char)->i32,
  sqlite3_close_v2:(Ptr)->i32,sqlite3_key:(Ptr,*const c_void,i32)->i32,
  sqlite3_busy_timeout:(Ptr,i32)->i32,
@@ -41,38 +61,48 @@ functions! {
 fn api() -> Result<&'static Api> {
     static API: OnceLock<Result<Api>> = OnceLock::new();
     API.get_or_init(|| {
-        let dll = crate::runtime::root().map_err(|_| DRIVER)?.join("native/e_sqlcipher.dll");
+        let dll = crate::runtime::root().map_err(|_| DRIVER)?.join("native").join(LIB);
         regular(&dll, false).map_err(|_| DRIVER)?;
-        let mut guard = File::options()
-            .read(true)
-            .share_mode(1)
-            .open(&dll)
-            .map_err(|_| DRIVER)?;
+        let mut options = File::options();
+        options.read(true);
+        #[cfg(windows)]
+        options.share_mode(1);
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::custom_flags(&mut options, libc::O_NOFOLLOW);
+        let mut guard = options.open(&dll).map_err(|_| DRIVER)?;
         let mut h = Sha256::new();
         std::io::copy(&mut guard, &mut h).map_err(|_| DRIVER)?;
-        if format!("{:x}", h.finalize()) != HASH {
-            return Err(DRIVER);
-        }
-        let path: Vec<u16> = dll.as_os_str().encode_wide().chain(Some(0)).collect();
-        unsafe {
-            let module = LoadLibraryExW(path.as_ptr(), null_mut(), LOAD_LIBRARY_SEARCH_SYSTEM32);
-            if module.is_null() {
-                return Err(DRIVER);
-            }
-            resolve(module)
-        }
+        let entry = format!("{:x}  {}", h.finalize(), LIB);
+        if !SUMS.lines().any(|line| line == entry) { return Err(DRIVER); }
+        #[cfg(windows)]
+        let module = {
+            let path: Vec<u16> = dll.as_os_str().encode_wide().chain(Some(0)).collect();
+            unsafe { LoadLibraryExW(path.as_ptr(), null_mut(), LOAD_LIBRARY_SEARCH_SYSTEM32) }
+        };
+        #[cfg(unix)]
+        let module = {
+            let path = CString::new(dll.as_os_str().as_encoded_bytes()).map_err(|_| DRIVER)?;
+            unsafe { libc::dlopen(path.as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL) }
+        };
+        if module.is_null() { return Err(DRIVER); }
+        unsafe { resolve(module) }
     })
     .as_ref()
     .map_err(|e| *e)
 }
+// sqlite3_shutdown must not race any open, close, or active connection.
+static CONNECTIONS: Mutex<usize> = Mutex::new(0);
 pub(super) struct Db {
     api: &'static Api,
     handle: Ptr,
 }
 impl Drop for Db {
     fn drop(&mut self) {
+        let mut count = CONNECTIONS.lock().unwrap_or_else(|e| e.into_inner());
         unsafe {
             (self.api.sqlite3_close_v2)(self.handle);
+            *count -= 1;
+            if *count == 0 { (self.api.sqlite3_shutdown)(); }
         }
     }
 }
@@ -93,6 +123,7 @@ impl Db {
         let mut handle = null_mut();
         let path = CString::new(path.to_str().ok_or(IO)?).map_err(|_| IO)?;
         unsafe {
+            let mut count = CONNECTIONS.lock().map_err(|_| DRIVER)?;
             let result = (api.sqlite3_open_v2)(
                 path.as_ptr(),
                 &mut handle,
@@ -100,8 +131,11 @@ impl Db {
                 null(),
             );
             if handle.is_null() {
+                if *count == 0 { (api.sqlite3_shutdown)(); }
                 return Err(IO);
             }
+            *count += 1;
+            drop(count);
             let db = Self { api, handle };
             if result != 0 || (api.sqlite3_busy_timeout)(handle, 10000) != 0 {
                 return Err(IO);

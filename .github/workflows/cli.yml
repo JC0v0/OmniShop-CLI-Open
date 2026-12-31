@@ -1,0 +1,35 @@
+name: macOS and Linux CLI
+on:
+  workflow_dispatch:
+  push:
+    branches: ['build/cli-*']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install dependencies and run Rust tests
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          bash scripts/dev.sh --setup --test
+      - name: Check CLI entry points without a store login
+        run: |
+          ./omnishop --version
+          ./omnishop account list | jq -e '.status == "ok" and .data.accounts == []'
+          for module in douyin compass feige pdd kuaishou; do
+            ./omnishop "$module" list | jq -e '.status == "ok" and .data.endpoint_count > 0'
+          done
+          ./omnishop wdt --help
+          node --test tests/http-only.test.mjs tests/pdd.test.mjs tests/pdd-wire.test.mjs

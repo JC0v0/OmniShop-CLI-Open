@@ -12,6 +12,10 @@ use windows_sys::Win32::{
     Storage::FileSystem::*,
 };
 
+pub(super) fn stdin_is_pipe() -> bool {
+    unsafe { GetFileType(std::io::stdin().as_raw_handle()) == FILE_TYPE_PIPE }
+}
+
 struct Local(*mut c_void);
 impl Drop for Local {
     fn drop(&mut self) {
