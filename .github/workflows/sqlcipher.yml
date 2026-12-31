@@ -25,7 +25,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64-win32 tcl
+          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64-win32 clang tcl
           curl -fsSL --retry 3 -o openssl.tar.gz https://github.com/openssl/openssl/releases/download/openssl-3.5.9/openssl-3.5.9.tar.gz
           echo "603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a  openssl.tar.gz" | sha256sum -c -
           tar -xzf openssl.tar.gz
@@ -42,12 +42,15 @@ jobs:
           mkdir dist
           # MinGW runs the atexit handler on unload. Avoid duplicate cleanup in DllMain.
           # Keep stderr reserved for the CLI, including on a rejected database key.
-          x86_64-w64-mingw32-gcc -O2 -shared -static-libgcc -s -Wl,--no-insert-timestamp \
+          # Native Windows TLS remains available during SQLCipher's exit-time cleanup.
+          clang --target=x86_64-w64-windows-gnu -fno-emulated-tls -O2 -c \
             '-DSQLITE_API=__declspec(dllexport)' -DSQLITE_THREADSAFE=1 -DSQLITE_TEMP_STORE=2 \
             -DSQLCIPHER_OMIT_DLLMAIN -DSQLCIPHER_OMIT_DEFAULT_LOGGING \
-            -DSQLITE_HAS_CODEC -DSQLITE_EXTRA_INIT=sqlcipher_extra_init \
+            -DSQLITE_HAS_CODEC -DSQLITE_EXTRA_INIT=sqlcipher_extra_init -DSQLITE_EXTRA_INIT_MUTEXED=sqlcipher_extra_init \
             -DSQLITE_EXTRA_SHUTDOWN=sqlcipher_extra_shutdown -DSQLITE_OMIT_LOAD_EXTENSION \
-            -Iopenssl-3.5.9/include sqlcipher/sqlite3.c openssl-3.5.9/libcrypto.a \
+            -Iopenssl-3.5.9/include sqlcipher/sqlite3.c -o sqlite3.o
+          x86_64-w64-mingw32-gcc -shared -static-libgcc -s -Wl,--no-insert-timestamp \
+            sqlite3.o openssl-3.5.9/libcrypto.a \
             -lws2_32 -lcrypt32 -lgdi32 -ladvapi32 -luser32 -lbcrypt -o dist/e_sqlcipher.dll
           x86_64-w64-mingw32-objdump -p dist/e_sqlcipher.dll | grep 'DLL Name'
           cp sqlcipher/LICENSE.md dist/SQLCipher-LICENSE.md
