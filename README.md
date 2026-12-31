@@ -13,7 +13,7 @@
 - **独立 HTTP**　浏览器只用于登录、选店和身份复验。业务查询遇到验证要求时会停止并返回原因。
 
 > [!IMPORTANT]
-> **已包含拼多多和电商罗盘的[平台 SDK](#平台-sdk)。** 构建前仍需单独[准备 SQLCipher](#准备-sqlcipher)。仓库不包含预编译 DLL。
+> **已包含拼多多和电商罗盘的[平台 SDK](#平台-sdk)。** 首次运行 [`-Setup`](#构建并检查安装) 会自动下载并校验 SQLCipher，无需手动解压 DLL。
 
 ## 平台与功能
 
@@ -49,7 +49,7 @@
 
 ## 安装教程
 
-在 **Windows x64** 上打开 **PowerShell 7**。首次安装按顺序完成环境准备、下载源码、放置 SQLCipher 和构建。已经用过旧目录的用户，请先看[旧版升级](#旧版升级)。
+在 **Windows x64** 上打开 **PowerShell 7**。安装好下列工具后，克隆仓库并运行一条命令即可构建。已经用过旧目录的用户，请先看[旧版升级](#旧版升级)。
 
 ### 准备环境
 
@@ -79,70 +79,21 @@ Set-Location .\OmniShop-CLI-Open
 
 后续命令都在含 `Cargo.toml` 和 `package.json` 的项目根目录运行。
 
-### 平台 SDK
-
-拼多多和电商罗盘的 SDK 随源码提供，无需单独下载。请保留下列文件的原名和目录。
-
-| 模块 | 随仓库提供的文件 |
-| --- | --- |
-| 拼多多 | [pdd-anti-sdk.js](packages/pinduoduo/pdd-anti-sdk.js) 和 [pdd-anti-process.js](packages/pinduoduo/pdd-anti-process.js) |
-| 电商罗盘 | [compass-anti-sdk.js](packages/compass/compass-anti-sdk.js) |
-
-已有 Git 工作副本的用户可在 `main` 分支执行 `git pull --ff-only` 获取这些文件。更新 SDK 不会替代店铺登录或罗盘授权。
-
-### 准备 SQLCipher
-
-从 [NuGet 下载 SQLitePCLRaw.lib.e_sqlcipher 2.1.11](https://www.nuget.org/packages/SQLitePCLRaw.lib.e_sqlcipher/2.1.11)，将 `.nupkg` 作为 ZIP 打开，取出 `runtimes/win-x64/native/e_sqlcipher.dll`，放在 `native/` 下。按[依赖说明](native/README.md)核对 SHA-256，或直接使用下面的脚本完成这一步。
-
-<details>
-<summary><strong>用 PowerShell 自动下载、校验并提取 DLL</strong></summary>
-
-脚本校验 NuGet 包和 DLL，不覆盖已有文件。
-
-~~~powershell
-$uri = 'https://api.nuget.org/v3-flatcontainer/sqlitepclraw.lib.e_sqlcipher/2.1.11/sqlitepclraw.lib.e_sqlcipher.2.1.11.nupkg'
-$package = Join-Path ([IO.Path]::GetTempPath()) ("omnishop-" + [guid]::NewGuid().ToString('N') + '.nupkg')
-$dll = Join-Path $PWD 'native\e_sqlcipher.dll'
-$packageHash = '461EF5DD142784B44B22662F853DD5DE7A2D28E9C98E0165F26733D81A355696'
-$dllHash = '895C0F5203352446F159D7780021B69B280DEC6347C434C7A643AD6B7D0D883B'
-
-try {
-    Invoke-WebRequest -Uri $uri -OutFile $package -ErrorAction Stop
-    if ((Get-FileHash -LiteralPath $package).Hash -ne $packageHash) {
-        throw 'NuGet 包校验失败，请停止安装。'
-    }
-    $zip = [IO.Compression.ZipFile]::OpenRead($package)
-    try {
-        $entry = $zip.GetEntry('runtimes/win-x64/native/e_sqlcipher.dll')
-        if (!$entry) { throw '包内缺少 Windows x64 DLL。' }
-        $stream = $entry.Open()
-        try {
-            if ((Get-FileHash -InputStream $stream).Hash -ne $dllHash) {
-                throw 'DLL 校验失败，请停止安装。'
-            }
-        } finally { $stream.Dispose() }
-        if (!(Test-Path -LiteralPath $dll)) {
-            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $dll)
-        }
-    } finally { $zip.Dispose() }
-    if ((Get-FileHash -LiteralPath $dll).Hash -ne $dllHash) {
-        throw '已有 DLL 与项目要求不符，请检查本地依赖说明。'
-    }
-    'SQLCipher 已就绪'
-} finally {
-    if (Test-Path -LiteralPath $package) { Remove-Item -LiteralPath $package }
-}
-~~~
-
-</details>
-
 ### 构建并检查安装
 
-首次构建需要联网。`-Setup` 会准备 Rust GNU 工具链、下载 Rust 和 Node.js 依赖、安装 Chromium，并在根目录生成 `omnishop.exe`。
+首次安装需要联网。在项目根目录执行以下命令。
 
 ~~~powershell
 pwsh -File .\scripts\dev.ps1 -Setup
 ~~~
+
+脚本会准备 SQLCipher 和 Rust GNU 工具链，安装 Rust、Node.js 项目依赖及 Chromium，最后在根目录生成 `omnishop.exe`。
+
+- **首次安装**　缺少 `native/e_sqlcipher.dll` 时，脚本从 NuGet 下载固定版本，先校验包的 SHA-256，再提取并校验 Windows x64 DLL。两次校验都通过才会安装。
+- **重复安装**　已有 DLL 校验通过就直接复用。校验失败会停止，不会覆盖原文件。其他依赖仍可能需要联网。
+- **离线构建**　依赖已备齐时，运行 `pwsh -File .\scripts\dev.ps1` 即可重新编译。未加 `-Setup` 时不会下载 DLL。
+
+网络受限时，参见 [SQLCipher 离线准备与校验](native/README.md)。
 
 看到 `Ready:` 后，执行以下命令检查安装。它们只读取帮助、本机绑定和查询清单，不会登录或请求店铺数据。
 
@@ -165,6 +116,17 @@ pwsh -File .\scripts\dev.ps1 -Setup
 ~~~
 
 最后一条命令应返回 `section_count` 为 `6`、`endpoint_count` 为 `33` 的抖店清单。请保留根目录下的 `packages/`、`node_modules/` 和 `native/`，单独复制 EXE 无法完整运行。
+
+### 平台 SDK
+
+拼多多和电商罗盘的 SDK 随源码提供，无需单独下载。请保留下列文件的原名和目录。
+
+| 模块 | 随仓库提供的文件 |
+| --- | --- |
+| 拼多多 | [pdd-anti-sdk.js](packages/pinduoduo/pdd-anti-sdk.js) 和 [pdd-anti-process.js](packages/pinduoduo/pdd-anti-process.js) |
+| 电商罗盘 | [compass-anti-sdk.js](packages/compass/compass-anti-sdk.js) |
+
+已有 Git 工作副本的用户可在 `main` 分支执行 `git pull --ff-only` 获取这些文件。更新 SDK 不会替代店铺登录或罗盘授权。
 
 ## 第一次查询
 
@@ -355,7 +317,9 @@ $out = Join-Path $HOME ("feige-" + (Get-Date -Format 'yyyyMMdd-HHmmss') + ".json
 | 遇到的情况 | 建议操作 |
 | --- | --- |
 | 找不到 `omnishop.exe` | 确认在项目根目录运行，并检查构建是否输出 `Ready:`。请保留 `packages/` 和 `native/`。 |
-| `Missing SQLCipher` 或 `SQLCipher verification failed` | 重新核对 DLL 的位置、架构和 SHA-256，参见[依赖说明](native/README.md)。 |
+| `Missing SQLCipher` | 联网运行 `pwsh -File .\scripts\dev.ps1 -Setup`，或按[离线说明](native/README.md)准备 DLL。 |
+| `SQLCipher NuGet package verification failed` | 下载包校验失败，脚本已清理临时文件。检查网络或代理后重试。 |
+| `SQLCipher verification failed` | 核对 [DLL 的 SHA-256](native/README.md)。如果原文件不匹配，将它移出 `native/` 备份后再运行 `-Setup`。 |
 | `session_ttl_expired` 或 `login_required` | 用 `account check` 复验对应绑定，必要时使用 `account relogin`。 |
 | `verification_required` | 停止查询，手动完成平台验证。快手使用 `account relogin --platform kuaishou --binding 绑定编号`。 |
 | `wrong_shop` 或 `identity_mismatch` | 检查店名和绑定编号，重新确认登录的店铺或企业，丢弃不匹配的结果。 |
