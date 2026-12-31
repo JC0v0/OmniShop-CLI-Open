@@ -61,7 +61,7 @@ $shop = "示例店甲"
 
 ## 运行依赖
 
-本仓库不分发平台 SDK。缺少所需依赖时，相关查询会返回 `anti_content_unavailable`，不会打开浏览器补采数据。
+仓库已包含拼多多所需的两个 [SDK 文件](../README.md#平台-sdk)，无需单独下载。遇到 `anti_content_unavailable` 时，请检查 `packages/pinduoduo/` 下的两个文件是否齐全。查询失败时不会打开浏览器补采数据。
 
 ## 客服接口抓取与汇总口径
 

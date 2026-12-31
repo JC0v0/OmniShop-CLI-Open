@@ -1,0 +1,3 @@
+packages/compass/compass-anti-sdk.js -text whitespace=cr-at-eol
+packages/pinduoduo/pdd-anti-sdk.js -text
+packages/pinduoduo/pdd-anti-process.js -text

@@ -13,7 +13,7 @@
 - **独立 HTTP**　浏览器只用于登录、选店和身份复验。业务查询遇到验证要求时会停止并返回原因。
 
 > [!IMPORTANT]
-> **开源版不包含平台 SDK 和预编译 DLL。** 构建前请先[准备 SQLCipher](#准备-sqlcipher)。缺少相应 SDK 时，拼多多登录核验和业务查询、罗盘部分查询受限。无需登录即可查看各模块的查询清单。
+> **已包含拼多多和电商罗盘的[平台 SDK](#平台-sdk)。** 构建前仍需单独[准备 SQLCipher](#准备-sqlcipher)。仓库不包含预编译 DLL。
 
 ## 平台与功能
 
@@ -78,6 +78,17 @@ Set-Location .\OmniShop-CLI-Open
 ~~~
 
 后续命令都在含 `Cargo.toml` 和 `package.json` 的项目根目录运行。
+
+### 平台 SDK
+
+拼多多和电商罗盘的 SDK 随源码提供，无需单独下载。请保留下列文件的原名和目录。
+
+| 模块 | 随仓库提供的文件 |
+| --- | --- |
+| 拼多多 | [pdd-anti-sdk.js](packages/pinduoduo/pdd-anti-sdk.js) 和 [pdd-anti-process.js](packages/pinduoduo/pdd-anti-process.js) |
+| 电商罗盘 | [compass-anti-sdk.js](packages/compass/compass-anti-sdk.js) |
+
+已有 Git 工作副本的用户可在 `main` 分支执行 `git pull --ff-only` 获取这些文件。更新 SDK 不会替代店铺登录或罗盘授权。
 
 ### 准备 SQLCipher
 
@@ -247,7 +258,7 @@ $id = '替换为抖店绑定编号'
 
 ### 拼多多
 
-`pdd list` 可直接查看本地清单。`pdd get` 需要平台 SDK 和通过身份核验的店铺绑定。
+`pdd list` 无需登录即可查看本地清单。执行 `pdd get` 前，请先用 `account login --platform pinduoduo` 登录并核验店铺。
 
 ~~~powershell
 # 列出客服相关查询项
@@ -348,7 +359,7 @@ $out = Join-Path $HOME ("feige-" + (Get-Date -Format 'yyyyMMdd-HHmmss') + ".json
 | `session_ttl_expired` 或 `login_required` | 用 `account check` 复验对应绑定，必要时使用 `account relogin`。 |
 | `verification_required` | 停止查询，手动完成平台验证。快手使用 `account relogin --platform kuaishou --binding 绑定编号`。 |
 | `wrong_shop` 或 `identity_mismatch` | 检查店名和绑定编号，重新确认登录的店铺或企业，丢弃不匹配的结果。 |
-| `anti_content_unavailable` 或 `compass_sdk_unavailable` | 对应平台依赖不可用。重新登录无法补齐缺失的 SDK。 |
+| `anti_content_unavailable` 或 `compass_sdk_unavailable` | 检查[平台 SDK](#平台-sdk) 文件是否齐全、路径是否正确。若使用旧版源码，请更新后重试。 |
 | `--date` 被拒绝 | 多数日报默认按北京时间昨天查询。抖店、飞鸽报表及罗盘的 `get` 只支持昨天，历史会话和其他模块请查看各自的 `--help`。 |
 
 ## 项目结构
@@ -405,4 +416,4 @@ pwsh -File .\scripts\dev.ps1 -Test
 
 ## 许可证
 
-本项目采用 [Apache License 2.0](LICENSE)（`Apache-2.0`），版权归属见 [NOTICE](NOTICE)。
+本项目自有代码采用 [Apache License 2.0](LICENSE)（`Apache-2.0`），版权归属见 [NOTICE](NOTICE)。第三方平台 SDK 的权利归各自权利人所有，使用和再分发请遵守相应平台的授权条款。

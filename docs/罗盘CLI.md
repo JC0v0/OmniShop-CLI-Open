@@ -2,6 +2,8 @@
 
 从项目根目录打开 Windows PowerShell 5.1 或 PowerShell 7，使用 `.\omnishop.exe`。无需启用脚本或修改执行策略。根目录程序使用同目录的 `packages/` 和 `native/`，请保留原目录结构。本机入口默认按北京时间昨天取数，使用独立 HTTP，逐店只读，不写飞书。
 
+仓库已包含罗盘所需的 [SDK 文件](../README.md#平台-sdk)。遇到 `compass_sdk_unavailable` 时，请检查 `packages/compass/compass-anti-sdk.js` 是否存在。罗盘仍需单独授权。
+
 ## 登录复验
 
 `account check --platform douyin --binding 绑定编号` 先复验工作台，成功后自动复验已有的独立罗盘档案。加 `--compass-only` 只核对罗盘。既有档案复验不提交密码，不勾选协议。每个档案分别核对店名和店铺 ID，成功才更新该档案的 24 小时有效期。平台要求验证、拒绝或身份冲突时停止，不回退到浏览器查报表。

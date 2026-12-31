@@ -102,10 +102,7 @@ shops.json
 *.webp
 *.mp4
 
-# Runtime dependencies are never committed.
+# Exclude locally installed native binaries and packages.
 *.dll
-/packages/compass/compass-anti-sdk.js
-/packages/pinduoduo/pdd-anti-process.js
-/packages/pinduoduo/pdd-anti-sdk.js
 /native/e_sqlcipher.dll
 *.nupkg
