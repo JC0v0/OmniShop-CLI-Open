@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 240" width="1120" height="240" role="img" aria-labelledby="title desc">
   <title id="title">OmniShop CLI</title>
-  <desc id="desc">Windows x64 命令行工具。终端示例显示首次执行 account list 时的空账号列表。</desc>
+  <desc id="desc">跨平台命令行工具。终端示例显示首次执行 account list 时的空账号列表。</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="0.8">
       <stop stop-color="#0c1931"/><stop offset="1" stop-color="#102c40"/>
@@ -24,7 +24,7 @@
     </g>
     <g font-family="Segoe UI,Arial,sans-serif">
       <text x="155" y="122" font-size="52" font-weight="700" letter-spacing="-1.6" fill="#f3f8ff">OmniShop<tspan fill="#5eead4" font-weight="500"> CLI</tspan></text>
-      <text x="55" y="184" font-size="17" fill="#bdd0e6" letter-spacing="1.1">Windows x64<tspan fill="#5eead4">   ·   </tspan>Rust + Node.js<tspan fill="#5eead4">   ·   </tspan>Apache-2.0</text>
+      <text x="55" y="184" font-size="15" fill="#bdd0e6" letter-spacing="0.3">Windows · macOS · Linux<tspan fill="#5eead4">   ·   </tspan>Rust + Node.js<tspan fill="#5eead4">   ·   </tspan>Apache-2.0</text>
     </g>
     <g transform="translate(606 29)">
       <rect width="468" height="182" rx="12" fill="#081525" stroke="#35526b" stroke-width="1.5"/>

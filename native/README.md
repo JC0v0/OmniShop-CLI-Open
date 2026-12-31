@@ -1,22 +1,34 @@
-# Windows x64 SQLCipher 依赖
+# SQLCipher 4.22.0 · Windows / macOS / Linux
 
-默认在项目根目录运行 `pwsh -File .\scripts\dev.ps1 -Setup`。脚本仅在缺少 `native/e_sqlcipher.dll` 时下载 NuGet 包。它先检查包的 SHA-256，再将 Windows x64 DLL 提取到临时文件，校验通过才移到目标位置。已有 DLL 校验失败时会停止并保留原文件。
+[发布文件](https://github.com/JC0v0/OmniShop-CLI-Open/releases/tag/sqlcipher-4.22.0-r1) · [校验清单](SHA256SUMS) · [构建工作流](../.github/workflows/sqlcipher.yml)
 
-## 离线准备与校验
+OmniShop 从 [SQLCipher Community 4.22.0](https://github.com/sqlcipher/sqlcipher/releases/tag/v4.22.0) 源码构建以下动态库，静态链接 [OpenSSL 3.5.9](https://github.com/openssl/openssl/releases/tag/openssl-3.5.9) 的 libcrypto。Release 附带两份上游许可证。所有版本均由项目自行编译。
 
-如果构建机器无法访问 NuGet，可在其他联网设备上完成前两步。
+| 系统 | 架构 | 文件 |
+| --- | --- | --- |
+| Windows | x64 | `e_sqlcipher.dll` |
+| macOS | Apple 芯片 | `libsqlcipher-macos-arm64.dylib` |
+| macOS | Intel | `libsqlcipher-macos-x64.dylib` |
+| Linux · glibc | x64 | `libsqlcipher-linux-x64.so` |
+| Linux · glibc | ARM64 | `libsqlcipher-linux-arm64.so` |
 
-1. 下载 [SQLitePCLRaw.lib.e_sqlcipher 2.1.11](https://www.nuget.org/packages/SQLitePCLRaw.lib.e_sqlcipher/2.1.11)，用 `Get-FileHash -Algorithm SHA256` 核对下方 NuGet 原包哈希。
-2. 将 `.nupkg` 作为 ZIP 打开，仅提取 `runtimes/win-x64/native/e_sqlcipher.dll`。将 DLL 放到构建机器的项目目录 `native/`，不要覆盖已有文件。
-3. 在项目根目录运行 `Get-FileHash -Algorithm SHA256 .\native\e_sqlcipher.dll`，核对下方 DLL 哈希。任何一项不匹配都应停止使用该文件。
-4. 其他依赖已安装时执行 `pwsh -File .\scripts\dev.ps1` 即可离线构建。首次安装其他依赖仍需联网运行 `-Setup`。
+## 安装和升级
 
-- 实测 `PRAGMA cipher_version` 为 `4.5.2 community`。
-- NuGet 原包 SHA256 为 `461ef5dd142784b44b22662f853dd5de7a2d28e9c98e0165f26733d81a355696`。
-- DLL SHA256 为 `895c0f5203352446f159d7780021b69b280dec6347c434c7a643ad6b7d0d883b`。
+首次安装请按[项目说明](../README.md#构建并检查安装)操作。安装脚本仅下载对应的动态库，下载后与本目录的 `SHA256SUMS` 核对。程序加载前会按编译时嵌入的同一份清单再次校验，不会退回普通 SQLite。自行调用动态库时，应在所有连接关闭后、卸载库之前执行 `sqlite3_shutdown()`。
 
-构建脚本和应用均核对 DLL 哈希。仅加载同目录固定名称文件，缺失、错误、缺少 SQLCipher 导出或版本检查失败均停止。
+Windows 从项目原有 4.5.2 升级时，请先关闭 CLI 并备份 `data/`。脚本只有在识别到已知旧版的精确哈希后才会自动替换，并保留 `native/e_sqlcipher-4.5.2.dll`。同名备份已存在或旧文件无法识别时，先将冲突文件移出项目妥善保存，再重新安装。回退时应恢复配套的旧版程序和 DLL。
 
-## 来源与维护状态
+安装不会迁移账号和密钥。Windows 账号库由原系统用户保护，macOS 和 Linux 的账号库使用本地口令。跨系统请重新绑定。
 
-仓库不提交 DLL。本项目沿用与运行时校验匹配的版本，NuGet 已将该包标记为停止维护。包元数据标记 Apache-2.0，Copyright 2014–2024 SourceGear, LLC。包作者声明原生 SQLCipher 构建为非官方、无官方支持版本。上游 [SQLCipher](https://github.com/sqlcipher/sqlcipher) 社区版本另有许可证。
+## 离线准备
+
+1. 在联网设备上下载表格中对应的文件，保留原名。
+2. 对照仓库里的 [SHA256SUMS](SHA256SUMS) 校验。Windows 用 `Get-FileHash -Algorithm SHA256 文件名`，macOS 用 `shasum -a 256 文件名`，Linux 用 `sha256sum 文件名`。校验失败请停止安装。
+3. 备份已有文件，将新文件放入 `native/`。其他依赖已备齐时，在项目根目录执行 `pwsh -File .\scripts\dev.ps1` 或 `bash scripts/dev.sh` 离线构建。
+
+## 发布新版本
+
+1. 固定工作流中的 SQLCipher 提交、OpenSSL 源码包和 SHA-256，同步测试版本号。每次发布使用新标签。
+2. 推送修改了驱动工作流或驱动测试的 `build/sqlcipher-*` 分支，或手动运行 SQLCipher 工作流。五个目标都通过加密读写、重开、错误口令和关闭测试后，Actions 才会生成 Release 草稿。
+3. 核对草稿中各文件的 GitHub 摘要和 `SHA256SUMS`，用 `python -I tests/sqlcipher.py 新库路径 旧库路径` 验证旧库建库、新库读写和旧库重开。测试仅用临时模拟数据。
+4. 将核对过的清单保存到本目录，更新两个安装脚本的 Release 地址、升级逻辑和文档。验证驱动后发布草稿，再通过各系统的 CLI 安装测试，最后合入主分支。

@@ -2,7 +2,7 @@
 
 # OmniShop CLI
 
-**在 Windows 上用一套命令管理抖店、拼多多、快手和旺店通账号，按需查询店铺数据。** 查昨日订单和售后、对比各店客服绩效，或按商品编码查库存。结果以 JSON 返回，可直接交给 PowerShell 和其他程序处理。
+**在 Windows、macOS 和 Linux 上用一套命令管理抖店、拼多多、快手和旺店通账号，按需查询店铺数据。** 查昨日订单和售后、对比各店客服绩效，或按商品编码查库存。结果以 JSON 返回，可直接交给 PowerShell 和其他程序处理。
 
 [平台与功能](#平台与功能) · [安装教程](#安装教程) · [第一次查询](#第一次查询) · [账号管理](#账号管理) · [命令示例](#命令示例) · [读取结果](#读取结果)
 
@@ -13,7 +13,7 @@
 - **独立 HTTP**　浏览器只用于登录、选店和身份复验。业务查询遇到验证要求时会停止并返回原因。
 
 > [!IMPORTANT]
-> **已包含拼多多和电商罗盘的[平台 SDK](#平台-sdk)。** 首次运行 [`-Setup`](#构建并检查安装) 会自动下载并校验 SQLCipher，无需手动解压 DLL。
+> **已包含拼多多和电商罗盘的[平台 SDK](#平台-sdk)。** 首次运行[安装脚本](#构建并检查安装) 会从 [GitHub Releases](https://github.com/JC0v0/OmniShop-CLI-Open/releases/tag/sqlcipher-4.22.0-r1) 下载并校验 SQLCipher 4.22.0。
 
 ## 平台与功能
 
@@ -49,61 +49,47 @@
 
 ## 安装教程
 
-在 **Windows x64** 上打开 **PowerShell 7**。安装好下列工具后，克隆仓库并运行一条命令即可构建。已经用过旧目录的用户，请先看[旧版升级](#旧版升级)。
-
 ### 准备环境
 
-| 依赖 | 用途 |
-| --- | --- |
-| [PowerShell 7](https://learn.microsoft.com/zh-cn/powershell/scripting/install/installing-powershell-on-windows) · [Git](https://git-scm.com/install/windows/) | 运行构建脚本、下载源码 |
-| [Rustup](https://rustup.rs/) | 管理 Rust 工具链。安装脚本会检查并安装 `stable-x86_64-pc-windows-gnu` |
-| [Node.js 24 或更新版本](https://nodejs.org/en/download)（含 npm） | 运行登录和 HTTP 模块、执行离线测试 |
-| [Google Chrome](https://www.google.com/chrome/) | 拼多多、快手、旺店通登录使用。抖店和罗盘使用安装脚本下载的 Chromium |
+三个系统都需要 Git、[Rust 稳定版](https://rustup.rs/) 和 [Node.js 24 或更新版本](https://nodejs.org/en/download)（含 npm）。旧版用户请先看[旧版升级](#旧版升级)。
 
-安装工具后重新打开终端，确认以下命令能显示版本号。
+| 系统 | 支持的 CPU | 其他构建依赖 |
+| --- | --- | --- |
+| Windows | x64 | [PowerShell 7](https://learn.microsoft.com/zh-cn/powershell/scripting/install/installing-powershell-on-windows)、Rustup，脚本会准备 GNU 工具链 |
+| macOS | Apple 芯片、Intel | Xcode Command Line Tools、Bash、curl、shasum |
+| Linux | x64、ARM64 | glibc、Bash、curl、sha256sum、C 编译器、pkg-config 和 OpenSSL 开发包。Ubuntu 上可安装 `build-essential pkg-config libssl-dev` |
 
-~~~powershell
-pwsh --version
-git --version
-rustup --version
-node --version
-npm.cmd --version
-~~~
+登录时需要图形桌面。抖店和罗盘使用安装脚本下载的 Chromium。拼多多、快手、旺店通需要 [Google Chrome](https://www.google.com/chrome/)。缺少对应架构的浏览器或桌面组件时，相关登录功能受限。
 
-### 获取源码
+### 构建并检查安装
+
+首次安装需要联网。选用与当前系统对应的一组命令。看到 `Ready:` 后，最后三条命令可检查帮助、本机绑定和查询清单，均无需登录。
+
+**Windows · PowerShell 7**
 
 ~~~powershell
 git clone https://github.com/JC0v0/OmniShop-CLI-Open.git
 Set-Location .\OmniShop-CLI-Open
-~~~
-
-后续命令都在含 `Cargo.toml` 和 `package.json` 的项目根目录运行。
-
-### 构建并检查安装
-
-首次安装需要联网。在项目根目录执行以下命令。
-
-~~~powershell
 pwsh -File .\scripts\dev.ps1 -Setup
-~~~
-
-脚本会准备 SQLCipher 和 Rust GNU 工具链，安装 Rust、Node.js 项目依赖及 Chromium，最后在根目录生成 `omnishop.exe`。
-
-- **首次安装**　缺少 `native/e_sqlcipher.dll` 时，脚本从 NuGet 下载固定版本，先校验包的 SHA-256，再提取并校验 Windows x64 DLL。两次校验都通过才会安装。
-- **重复安装**　已有 DLL 校验通过就直接复用。校验失败会停止，不会覆盖原文件。其他依赖仍可能需要联网。
-- **离线构建**　依赖已备齐时，运行 `pwsh -File .\scripts\dev.ps1` 即可重新编译。未加 `-Setup` 时不会下载 DLL。
-
-网络受限时，参见 [SQLCipher 离线准备与校验](native/README.md)。
-
-看到 `Ready:` 后，执行以下命令检查安装。它们只读取帮助、本机绑定和查询清单，不会登录或请求店铺数据。
-
-~~~powershell
 .\omnishop.exe --help
 .\omnishop.exe account list
 .\omnishop.exe douyin list
 ~~~
 
-全新安装还没有绑定账号时，第二条命令会返回以下 JSON。
+**macOS 和 Linux · 终端**
+
+~~~bash
+git clone https://github.com/JC0v0/OmniShop-CLI-Open.git
+cd OmniShop-CLI-Open
+bash scripts/dev.sh --setup
+./omnishop --help
+./omnishop account list
+./omnishop douyin list
+~~~
+
+[GitHub Actions](.github/workflows/sqlcipher.yml) 从固定版本的源码构建 SQLCipher。脚本按系统和 CPU 下载对应的动态库，使用[仓库内的 SHA-256 清单](native/SHA256SUMS) 校验。已有匹配文件会直接复用。网络受限时参见[离线安装](native/README.md)。
+
+全新安装还没有绑定账号时，`account list` 会返回以下 JSON。
 
 ~~~json
 {
@@ -115,7 +101,7 @@ pwsh -File .\scripts\dev.ps1 -Setup
 }
 ~~~
 
-最后一条命令应返回 `section_count` 为 `6`、`endpoint_count` 为 `33` 的抖店清单。请保留根目录下的 `packages/`、`node_modules/` 和 `native/`，单独复制 EXE 无法完整运行。
+最后一条命令应返回 `section_count` 为 `6`、`endpoint_count` 为 `33` 的抖店清单。请保留根目录下的 `packages/`、`node_modules/` 和 `native/`，单独复制可执行文件无法完整运行。
 
 ### 平台 SDK
 
@@ -129,6 +115,21 @@ pwsh -File .\scripts\dev.ps1 -Setup
 已有 Git 工作副本的用户可在 `main` 分支执行 `git pull --ff-only` 获取这些文件。更新 SDK 不会替代店铺登录或罗盘授权。
 
 ## 第一次查询
+
+**账号保护方式**
+
+- Windows 沿用当前用户的 DPAPI 保护密钥。
+- macOS 和 Linux 首次为每个平台建库时，需在本机终端设置 16 至 512 字节的独立口令。请给各平台的本地库设置同一个口令，方便一次命令读取多个平台。请勿使用店铺登录密码。程序不会保存本地库口令，遗失后无法恢复。
+- 跨系统使用请重新登录，避免复制原系统的密钥和浏览器档案。
+
+以下示例默认用 PowerShell。macOS 和 Linux 使用 `./omnishop`，命令名和参数相同，下面是抖店示例。
+
+~~~bash
+shop='示例旗舰店'
+./omnishop account login --platform douyin --shop "$shop"
+./omnishop account status --platform douyin
+./omnishop douyin get "orders.daily,aftersales.daily" --shop "$shop"
+~~~
 
 以**查询一家抖店昨天的下单总量和售后申请**为例，日期按北京时间计算。将示例店名换成后台显示的完整名称，在同一终端中依次执行。
 
@@ -294,7 +295,7 @@ $out = Join-Path $HOME ("feige-" + (Get-Date -Format 'yyyyMMdd-HHmmss') + ".json
 
 ## 旧版升级
 
-如果已经在根目录使用 `omnishop.exe`，且账号保存在 `data/`，更新源码后重新构建即可。依赖有变化时请加 `-Setup`，已有账号无需搬动。
+Windows 根目录已有 `omnishop.exe` 和 `data/` 时，先关闭 CLI，备份 `data/`，再更新源码并运行 `pwsh -File .\scripts\dev.ps1 -Setup`。从 4.5.2 升级时，原 DLL 会备份为 `native/e_sqlcipher-4.5.2.dll`。安装脚本不会改写账号库。升级与回退详见[驱动说明](native/README.md)。
 
 如果旧版账号放在 `item223-http/r2/standard/`，建议在同一台电脑上用原 Windows 用户迁移。
 
@@ -316,10 +317,10 @@ $out = Join-Path $HOME ("feige-" + (Get-Date -Format 'yyyyMMdd-HHmmss') + ".json
 
 | 遇到的情况 | 建议操作 |
 | --- | --- |
-| 找不到 `omnishop.exe` | 确认在项目根目录运行，并检查构建是否输出 `Ready:`。请保留 `packages/` 和 `native/`。 |
-| `Missing SQLCipher` | 联网运行 `pwsh -File .\scripts\dev.ps1 -Setup`，或按[离线说明](native/README.md)准备 DLL。 |
-| `SQLCipher NuGet package verification failed` | 下载包校验失败，脚本已清理临时文件。检查网络或代理后重试。 |
-| `SQLCipher verification failed` | 核对 [DLL 的 SHA-256](native/README.md)。如果原文件不匹配，将它移出 `native/` 备份后再运行 `-Setup`。 |
+| 找不到 `omnishop.exe` 或 `./omnishop` | 确认在项目根目录运行，并检查构建是否输出 `Ready:`。请保留 `packages/` 和 `native/`。 |
+| `Missing SQLCipher` | 重新运行[对应系统的安装命令](#构建并检查安装)，或按[离线说明](native/README.md)准备动态库。 |
+| `SQLCipher upgrade required` | 关闭 CLI，运行 `pwsh -File .\scripts\dev.ps1 -Setup` 升级旧驱动。 |
+| `SQLCipher verification failed` | 核对[动态库的 SHA-256](native/SHA256SUMS)。如果原文件不匹配，将它移出 `native/` 备份后重新安装。 |
 | `session_ttl_expired` 或 `login_required` | 用 `account check` 复验对应绑定，必要时使用 `account relogin`。 |
 | `verification_required` | 停止查询，手动完成平台验证。快手使用 `account relogin --platform kuaishou --binding 绑定编号`。 |
 | `wrong_shop` 或 `identity_mismatch` | 检查店名和绑定编号，重新确认登录的店铺或企业，丢弃不匹配的结果。 |
@@ -348,17 +349,17 @@ OmniShop-CLI-Open/
 │   ├── kuaishou/          快手小店与快语客服
 │   ├── wangdiantong/      旺店通 ERP
 │   └── shared/            跨平台共用模块
-├── native/                SQLCipher 依赖说明与本机 DLL
-├── scripts/dev.ps1        安装、构建和测试
+├── native/                SQLCipher 说明、固定校验值与本机动态库
+├── scripts/               dev.ps1（Windows）与 dev.sh（macOS、Linux）
 ├── tests/                 Node.js 测试与 CLI 进程测试
 └── docs/                  平台用法、接口清单和指标说明
 ~~~
 
-构建和运行时还会在本机生成 `omnishop.exe`、`node_modules/`、`target/` 和 `data/`。**`data/` 存放账号和会话，清理编译缓存时请保留它。** 这些文件和目录均不提交到 Git。
+构建和运行时还会在本机生成 `omnishop.exe` 或 `omnishop`、`node_modules/`、`target/` 和 `data/`。**`data/` 存放账号和会话，清理编译缓存时请保留它。** 这些文件和目录均不提交到 Git。
 
 ## 参与开发
 
-在已完成 `-Setup` 的项目根目录，按需选择命令。只修改源码时可以离线重新构建。
+在完成安装的项目根目录，按需选择命令。macOS 和 Linux 运行 `bash scripts/dev.sh` 离线构建，`bash scripts/dev.sh --test` 执行 Rust 和 SQLCipher 测试（需要 Python 3）。[跨平台测试工作流](.github/workflows/cli.yml) 还会检查 CLI 入口和核心 HTTP 测试。Windows 使用以下命令。
 
 ~~~powershell
 # 重新构建根目录的 omnishop.exe
