@@ -1,30 +1,34 @@
-# ![OmniShop CLI](docs/assets/omnishop-cli.svg)
+![OmniShop CLI](docs/assets/omnishop-cli.svg)
 
-**用一套 Windows 命令行查询抖店、拼多多、快手和旺店通。** 你可以查昨天的订单与售后、按客服查看接待和销售数据，或用商品编码查库存。结果以 JSON 返回，可直接交给 PowerShell、脚本或其他程序处理。
+# OmniShop CLI
 
-[平台与功能](#平台与功能) · [安装教程](#安装教程) · [第一次查询](#第一次查询) · [命令示例](#命令示例) · [读取结果](#读取结果) · [常见问题](#常见问题) · [参与开发](#参与开发)
+**在 Windows 上用一套命令管理抖店、拼多多、快手和旺店通账号，按需查询店铺数据。** 查昨日订单和售后、对比各店客服绩效，或按商品编码查库存。结果以 JSON 返回，可直接交给 PowerShell 和其他程序处理。
 
-- **按需查询**　只读取授权范围内的业务数据，不发消息、改订单、退款或开票。
-- **多账号管理**　账号绑定和登录会话保存在本机，可按完整店名或绑定编号选择店铺。
-- **独立 HTTP**　登录、选店和复验时可能打开浏览器。业务查询不打开页面，遇到验证要求会停止并返回原因。
+[平台与功能](#平台与功能) · [安装教程](#安装教程) · [第一次查询](#第一次查询) · [账号管理](#账号管理) · [命令示例](#命令示例) · [读取结果](#读取结果)
+
+[旧版升级](#旧版升级) · [常见问题](#常见问题) · [项目结构](#项目结构) · [参与开发](#参与开发) · [许可证](#许可证)
+
+- **只读查询**　只读取授权范围内的数据，不发送消息、不修改订单、不执行退款或开票。
+- **多店管理**　账号和会话保存在本机。可按完整店名或绑定编号选店，支持批量查询的命令还可一次查多店。
+- **独立 HTTP**　浏览器只用于登录、选店和身份复验。业务查询遇到验证要求时会停止并返回原因。
 
 > [!IMPORTANT]
-> **开源版不包含平台 SDK 和预编译 DLL。** 构建前需准备 SQLCipher。缺少平台 SDK 时，拼多多的登录核验和业务查询、罗盘中依赖该 SDK 的查询会受限。可以先用 `account list` 和各模块的 `list` 命令检查安装，均无需登录。
+> **开源版不包含平台 SDK 和预编译 DLL。** 构建前请先[准备 SQLCipher](#准备-sqlcipher)。缺少相应 SDK 时，拼多多登录核验和业务查询、罗盘部分查询受限。无需登录即可查看各模块的查询清单。
 
 ## 平台与功能
 
-四个平台对应六个命令入口。点击模块名称可查看完整参数和指标口径。
+四个平台共六个业务入口。登录时用 `account login --platform` 后面的平台名，查数据时用业务命令。点击模块名称可查看参数和指标口径。
 
-| 平台与文档 | 命令 | 可以查询什么 |
-| --- | --- | --- |
-| [抖店工作台](docs/抖店工作台CLI.md) | `douyin` | 订单、包裹、售后、评价、发票、飞鸽，6 个板块共 33 项 |
-| [电商罗盘](docs/罗盘CLI.md) | `compass` | 交易、直播、短视频、商品卡、搜索、商品、营销、体验、人群、市场，10 个板块共 26 项 |
-| [飞鸽客服](docs/飞鸽CLI.md) | `feige` | 客服日报、个人绩效、质检、考试、工单等 20 项报表，另有会话列表与详情 |
-| [拼多多](docs/拼多多CLI.md) | `pdd` | 交易、售后质量、体验分、客服、商品、订单、包裹、发票等 17 项，另有聊天与发票详情 |
-| [快手小店与快语客服](docs/登录与快手CLI.md) | `kuaishou` | 10 项店铺查询，另有客服接待、效率、考核、销售、咨询及任务单等 9 个视图 |
-| [旺店通 ERP](docs/旺店通CLI.md) | `wdt` | 仓库、库存、订单、货品、规格、组合装、入库、出库、调拨、台账、物流、销售分析 |
+| 模块与文档 | 登录平台 | 业务命令 | 查询范围 |
+| --- | --- | --- | --- |
+| [抖店工作台](docs/抖店工作台CLI.md) | `douyin` | `douyin` | 订单、包裹、售后、评价、发票、飞鸽，6 个板块共 33 项 |
+| [电商罗盘](docs/罗盘CLI.md) | 抖店绑定后[单独授权](#电商罗盘) | `compass` | 交易、直播、短视频、商品卡、搜索、商品、营销、体验、人群、市场，10 个板块共 26 项 |
+| [飞鸽客服](docs/飞鸽CLI.md) | 复用抖店登录 | `feige` | 客服日报、个人绩效、质检、考试、工单等 20 项报表，另有会话列表与详情 |
+| [拼多多](docs/拼多多CLI.md) | `pinduoduo` | `pdd` | 交易、售后质量、体验分、客服、商品、订单、包裹、发票等 17 项，另有聊天与发票详情 |
+| [快手小店与快语客服](docs/登录与快手CLI.md) | `kuaishou` | `kuaishou` | 店铺交易、退款、趋势、商品、订单、售后、包裹等 10 项，另有 9 个客服视图 |
+| [旺店通 ERP](docs/旺店通CLI.md) | `wangdiantong` | `wdt` | 仓库、库存、订单、货品、规格、组合装、入库、出库、调拨、台账、物流、销售分析 |
 
-飞鸽的 20 项报表已经包含在抖店工作台的 33 项中。**飞鸽复用抖店登录，罗盘需要单独授权。** 旺店通按企业绑定，一家企业下可以有多家店铺。
+飞鸽的 20 项报表已计入抖店工作台的 33 项。旺店通按企业绑定，一家企业可以管理多家店铺。查看[业务接口清单](docs/电商CLI业务接口清单.csv)。
 
 <details>
 <summary><strong>查看全部模块的本地查询清单</strong></summary>
@@ -45,9 +49,9 @@
 
 ## 安装教程
 
-以下命令在 **Windows x64 的 PowerShell 7** 中执行。首次构建需要联网。安装完成后请保留项目目录结构，根目录的 `omnishop.exe` 会调用 `packages/` 下的 Node.js 模块。
+在 **Windows x64** 上打开 **PowerShell 7**。首次安装按顺序完成环境准备、下载源码、放置 SQLCipher 和构建。已经用过旧目录的用户，请先看[旧版升级](#旧版升级)。
 
-### 1. 准备环境
+### 准备环境
 
 | 依赖 | 用途 |
 | --- | --- |
@@ -66,16 +70,16 @@ node --version
 npm.cmd --version
 ~~~
 
-### 2. 获取源码
+### 获取源码
 
 ~~~powershell
 git clone https://github.com/JC0v0/OmniShop-CLI-Open.git
 Set-Location .\OmniShop-CLI-Open
 ~~~
 
-后续命令均从项目根目录运行。
+后续命令都在含 `Cargo.toml` 和 `package.json` 的项目根目录运行。
 
-### 3. 准备 SQLCipher
+### 准备 SQLCipher
 
 从 [NuGet 下载 SQLitePCLRaw.lib.e_sqlcipher 2.1.11](https://www.nuget.org/packages/SQLitePCLRaw.lib.e_sqlcipher/2.1.11)，将 `.nupkg` 作为 ZIP 打开，取出 `runtimes/win-x64/native/e_sqlcipher.dll`，放在 `native/` 下。按[依赖说明](native/README.md)核对 SHA-256，或直接使用下面的脚本完成这一步。
 
@@ -121,17 +125,20 @@ try {
 
 </details>
 
-### 4. 构建并检查安装
+### 构建并检查安装
+
+首次构建需要联网。`-Setup` 会准备 Rust GNU 工具链、下载 Rust 和 Node.js 依赖、安装 Chromium，并在根目录生成 `omnishop.exe`。
 
 ~~~powershell
 pwsh -File .\scripts\dev.ps1 -Setup
 ~~~
 
-看到 `Ready:` 后，运行以下两条命令。以后只改了源码时，用 `pwsh -File .\scripts\dev.ps1` 重新构建即可。
+看到 `Ready:` 后，执行以下命令检查安装。它们只读取帮助、本机绑定和查询清单，不会登录或请求店铺数据。
 
 ~~~powershell
 .\omnishop.exe --help
 .\omnishop.exe account list
+.\omnishop.exe douyin list
 ~~~
 
 全新安装还没有绑定账号时，第二条命令会返回以下 JSON。
@@ -146,9 +153,11 @@ pwsh -File .\scripts\dev.ps1 -Setup
 }
 ~~~
 
+最后一条命令应返回 `section_count` 为 `6`、`endpoint_count` 为 `33` 的抖店清单。请保留根目录下的 `packages/`、`node_modules/` 和 `native/`，单独复制 EXE 无法完整运行。
+
 ## 第一次查询
 
-以**查询一家抖店昨天的订单和售后**为例。将示例店名换成后台显示的完整名称，在同一终端中依次执行。
+以**查询一家抖店昨天的下单总量和售后申请**为例，日期按北京时间计算。将示例店名换成后台显示的完整名称，在同一终端中依次执行。
 
 **第一步，登录并选店。** 按终端提示输入邮箱或手机号，输入时不回显。验证码等操作请在平台官方窗口完成。
 
@@ -157,7 +166,7 @@ $shop = '示例旗舰店'
 .\omnishop.exe account login --platform douyin --shop $shop
 ~~~
 
-**第二步，确认绑定。** 查看 `data.accounts` 中的 `shop`、`binding` 和 `httpHealth`。同名店铺建议使用绑定编号。
+**第二步，确认绑定。** 在 `data.accounts` 中核对店名 `shop`、绑定编号 `binding` 和上次记录的会话状态 `httpHealth`。
 
 ~~~powershell
 .\omnishop.exe account status --platform douyin
@@ -169,7 +178,11 @@ $shop = '示例旗舰店'
 .\omnishop.exe douyin get "orders.daily,aftersales.daily" --shop $shop
 ~~~
 
-其他平台从下面选择一条登录命令，按提示完成绑定即可。
+如果有同名店铺，把 `--shop $shop` 换成 `--binding $id`，其中 `$id` 是上一步查到的绑定编号。
+
+## 账号管理
+
+其他平台按需选择一条登录命令。拼多多和旺店通登录时用完整平台名，查询时分别用 `pdd` 和 `wdt`。
 
 ~~~powershell
 .\omnishop.exe account login --platform pinduoduo
@@ -177,24 +190,31 @@ $shop = '示例旗舰店'
 .\omnishop.exe account login --platform wangdiantong
 ~~~
 
-<details>
-<summary><strong>管理账号、复验登录和移除绑定</strong></summary>
-
-用 `account list` 查看所有平台的绑定。将下面的 `$id` 换成对应记录的 `binding`，并将 `douyin` 改成实际平台。账号管理使用 `pinduoduo` 和 `wangdiantong`，业务命令使用 `pdd` 和 `wdt`。
+`account list` 和 `account status` 只显示本地记录。要确认平台是否仍认可当前身份，请用 `account check`。本机核验默认有效期为 24 小时，普通查询不会续期，平台也可能提前使会话失效。
 
 ~~~powershell
+# 从列表中找到目标店铺的 binding
+.\omnishop.exe account list
 $id = '替换为绑定编号'
+
+# 以抖店为例，只复验身份
 .\omnishop.exe account check --platform douyin --binding $id
-.\omnishop.exe account relogin --platform douyin --binding $id
 ~~~
 
-本机会话默认有效期为 24 小时，平台也可能提前使其失效。到期后先复验，登录失效时再重登。普通查询不延长有效期。详见[账号与会话管理](docs/账号与会话改造待办.md)。
+如果复验提示登录失效，再执行 `.\omnishop.exe account relogin --platform douyin --binding $id`。其他平台请替换 `douyin`。详见[账号与会话管理](docs/账号与会话改造待办.md)。
 
-如需删除本机绑定，先核对编号，再单独执行 `.\omnishop.exe account remove --platform douyin --binding $id --confirm`。此操作不会注销平台账号。
+<details>
+<summary><strong>添加另一家抖店或移除本机绑定</strong></summary>
+
+同一账号管理多家抖店时，可用 `.\omnishop.exe account add-shop --platform douyin --binding $id --next` 选择下一家未绑定的店铺。完成后用 `account list` 核对新增记录。
+
+如需移除绑定，请先核对编号，再单独执行 `.\omnishop.exe account remove --platform douyin --binding $id --confirm`。此操作仅删除本机绑定，不会注销平台账号。
 
 </details>
 
 ## 命令示例
+
+[抖店与飞鸽](#抖店与飞鸽) · [电商罗盘](#电商罗盘) · [拼多多](#拼多多) · [快手与快语客服](#快手与快语客服) · [旺店通](#旺店通)
 
 支持多店的 `get` 命令可以用 `--shop` 指定完整店名、用 `--binding` 指定绑定编号，或用 `--all-shops` 查询当前平台已绑定的全部店铺。三种方式选一种。各示例中的店名均为虚构。
 
@@ -227,6 +247,8 @@ $id = '替换为抖店绑定编号'
 
 ### 拼多多
 
+`pdd list` 可直接查看本地清单。`pdd get` 需要平台 SDK 和通过身份核验的店铺绑定。
+
 ~~~powershell
 # 列出客服相关查询项
 .\omnishop.exe pdd list 客服
@@ -239,6 +261,8 @@ $id = '替换为抖店绑定编号'
 ~~~
 
 ### 快手与快语客服
+
+验证码在登录或重新登录时由本人完成。查询时遇到 `verification_required` 会停止，不会弹出验证窗口。请按[常见问题](#常见问题)中的步骤重新验证后再查。
 
 ~~~powershell
 # 查询店铺交易、退款与商品分析
@@ -295,6 +319,26 @@ $out = Join-Path $HOME ("feige-" + (Get-Date -Format 'yyyyMMdd-HHmmss') + ".json
 > [!TIP]
 > 接入脚本时，快语客服还应检查 `data.verified` 和 `data.complete`，旺店通应检查对应返回体的 `ok`。分页结果需结合 `total`、`pageNum` 或 `truncated` 判断是否取全。缺失值不能当作零。
 
+## 旧版升级
+
+如果已经在根目录使用 `omnishop.exe`，且账号保存在 `data/`，更新源码后重新构建即可。依赖有变化时请加 `-Setup`，已有账号无需搬动。
+
+如果旧版账号放在 `item223-http/r2/standard/`，建议在同一台电脑上用原 Windows 用户迁移。
+
+1. 关闭旧程序和登录窗口，备份旧运行目录。将新版安装在独立目录，按[安装教程](#安装教程)构建。
+2. 从旧运行目录中找出已有的账号档案文件夹，按下表**整目录复制**到新版 `data/` 下。保留文件名和访问权限，不要只复制数据库文件，也不要复制整个旧运行目录。
+3. 在新版根目录执行 `.\omnishop.exe account list`，核对店名和绑定编号。需要复验时按[账号管理](#账号管理)操作。确认可用前请保留原备份。
+
+| 原有账号 | 旧运行目录下的文件夹 | 新版位置 |
+| --- | --- | --- |
+| 抖店、飞鸽、罗盘 | `douyin-user-v1/` | `data/douyin-user-v1/` |
+| 拼多多 | `pdd-user-v1/` | `data/pdd-user-v1/` |
+| 快手 | `kuaishou-user-v1/` | `data/kuaishou-user-v1/` |
+| 旺店通 | `wdt-user-v1/` | `data/wdt-user-v1/` |
+
+> [!WARNING]
+> 新版已有同名账号目录时，请勿覆盖或混合文件。保留现有目录，用登录命令补绑缺少的账号。换机或更换 Windows 用户后，原账号库可能无法解密，建议重新登录。
+
 ## 常见问题
 
 | 遇到的情况 | 建议操作 |
@@ -302,41 +346,62 @@ $out = Join-Path $HOME ("feige-" + (Get-Date -Format 'yyyyMMdd-HHmmss') + ".json
 | 找不到 `omnishop.exe` | 确认在项目根目录运行，并检查构建是否输出 `Ready:`。请保留 `packages/` 和 `native/`。 |
 | `Missing SQLCipher` 或 `SQLCipher verification failed` | 重新核对 DLL 的位置、架构和 SHA-256，参见[依赖说明](native/README.md)。 |
 | `session_ttl_expired` 或 `login_required` | 用 `account check` 复验对应绑定，必要时使用 `account relogin`。 |
-| `verification_required` | 停止查询，手动完成平台验证。快手使用 `kuaishou relogin --binding 绑定编号`。 |
+| `verification_required` | 停止查询，手动完成平台验证。快手使用 `account relogin --platform kuaishou --binding 绑定编号`。 |
 | `wrong_shop` 或 `identity_mismatch` | 检查店名和绑定编号，重新确认登录的店铺或企业，丢弃不匹配的结果。 |
 | `anti_content_unavailable` 或 `compass_sdk_unavailable` | 对应平台依赖不可用。重新登录无法补齐缺失的 SDK。 |
 | `--date` 被拒绝 | 多数日报默认按北京时间昨天查询。抖店、飞鸽报表及罗盘的 `get` 只支持昨天，历史会话和其他模块请查看各自的 `--help`。 |
 
 ## 项目结构
 
-| 路径 | 用途 |
-| --- | --- |
-| `src/` | Rust 主程序、命令解析、账号管理及平台模块 |
-| `packages/` | 抖店、罗盘、飞鸽、拼多多、快手、旺店通及共享 Node.js 模块 |
-| `native/` | SQLCipher 原生依赖 |
-| `scripts/` | 安装、构建与测试脚本 |
-| `tests/` | Node.js 离线测试及 CLI 进程测试，Rust 单元测试随源码存放 |
-| `docs/` | 平台命令和使用说明 |
+Rust 负责命令解析、账号管理和平台调用。Node.js 模块按平台组织，登录与业务查询分开执行。程序根据可执行文件的位置定位运行目录。
 
-运行时从项目根目录加载模块。`data/` 保存本机账号和会话，`target/` 存放编译缓存和诊断日志，两者均不提交。
+~~~text
+OmniShop-CLI-Open/
+├── Cargo.toml             Rust 工程入口
+├── package.json           Node.js 依赖与测试命令
+├── src/
+│   ├── main.rs            CLI 入口
+│   ├── args.rs            命令与参数解析
+│   ├── auth/              账号绑定、身份核验与会话管理
+│   ├── platforms/         平台查询与结果处理
+│   └── runtime.rs         定位项目和账号目录
+├── packages/
+│   ├── douyin/            抖店工作台
+│   ├── compass/           电商罗盘
+│   ├── feige/             飞鸽客服
+│   ├── pinduoduo/         拼多多
+│   ├── kuaishou/          快手小店与快语客服
+│   ├── wangdiantong/      旺店通 ERP
+│   └── shared/            跨平台共用模块
+├── native/                SQLCipher 依赖说明与本机 DLL
+├── scripts/dev.ps1        安装、构建和测试
+├── tests/                 Node.js 测试与 CLI 进程测试
+└── docs/                  平台用法、接口清单和指标说明
+~~~
 
-从旧版升级时，先关闭旧程序和登录窗口，备份原运行目录。将各平台的账号档案目录整体移到新版本的 `data/` 下，保留目录名和文件权限，不要覆盖已有绑定。使用原 Windows 用户运行 `.\omnishop.exe account list` 核对绑定。
+构建和运行时还会在本机生成 `omnishop.exe`、`node_modules/`、`target/` 和 `data/`。**`data/` 存放账号和会话，清理编译缓存时请保留它。** 这些文件和目录均不提交到 Git。
 
 ## 参与开发
 
-反馈问题时，请附上脱敏命令、退出码、错误码和预期结果，移除真实店名、账号 ID、会话、订单号及聊天内容。
+在已完成 `-Setup` 的项目根目录，按需选择命令。只修改源码时可以离线重新构建。
 
 ~~~powershell
-# 已安装依赖后，运行核心离线测试
+# 重新构建根目录的 omnishop.exe
+pwsh -File .\scripts\dev.ps1
+
+# 检查独立 HTTP 查询和拼多多模块
 node --test tests/http-only.test.mjs tests/pdd.test.mjs tests/pdd-wire.test.mjs
 
-# 完整本地检查另需可运行的 Python 3
+# 运行所有 Node.js 测试
+npm.cmd test
+
+# 重新构建，运行 Node.js、Rust、控制台和进程测试
 pwsh -File .\scripts\dev.ps1 -Test
 ~~~
 
-离线测试使用模拟数据，不能证明真实店铺已有权限或平台接口当前可用。请将业务导出和账号资料保存在版本控制之外。
+完整 Node.js 测试会用 Chrome 和 Chromium 模拟登录。`-Test` 还需要支持 `sqlite3` 和 `ctypes` 的 Python 3。如果 `python.exe` 不在 PATH 中，可用 `-Python` 指定解释器的完整路径。
 
-[业务接口清单](docs/电商CLI业务接口清单.csv) · [提交问题](https://github.com/JC0v0/OmniShop-CLI-Open/issues)
+离线测试使用模拟数据，不能证明真实店铺已有权限或平台接口当前可用。[提交问题](https://github.com/JC0v0/OmniShop-CLI-Open/issues)时请附上脱敏命令、退出码、错误码和预期结果，移除真实店名、账号 ID、会话、订单号及聊天内容。
 
 ## 许可证
 
