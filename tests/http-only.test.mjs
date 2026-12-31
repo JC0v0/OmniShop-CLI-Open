@@ -382,7 +382,8 @@ console.log('PASS HTTP-only order pages, date, identity changes, limits, partial
 // Kuaishou business reads, identity and login helpers share the same offline gate.
 import './kuaishou.test.mjs'
 import './kuaishou-identity.test.mjs'
-import './kuaishou-login.test.mjs'
+// Register timed login fixtures after the main module's synchronous HTTP fixtures finish.
 import './kuaishou-products.test.mjs'
 import './kuaishou-seller.test.mjs'
 import './kuaishou-cs.test.mjs'
+await import('./kuaishou-login.test.mjs')
