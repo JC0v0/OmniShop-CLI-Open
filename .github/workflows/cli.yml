@@ -28,7 +28,7 @@ jobs:
         run: |
           python3 -I tests/unix_console.py
           ./omnishop --version
-          ./omnishop account list | jq -e '.status == "ok" and .data.accounts == []'
+          ./omnishop account list | tee /dev/stderr | jq -e '.status == "ok" and .data.accounts == []'
           for module in douyin compass feige pdd kuaishou; do
             ./omnishop "$module" list | jq -e '.status == "ok" and .data.endpoint_count > 0'
           done

@@ -1,4 +1,4 @@
-//! Pinduoduo owns a separate Windows-user vault. Existing shop registrations are
+//! Pinduoduo owns a separate user vault. Existing shop registrations are
 //! references to managed, platform-specific browser profiles, never copied secrets.
 mod session;
 use super::*;
@@ -17,6 +17,7 @@ const CATALOG: &str = include_str!("../../packages/pinduoduo/pdd-catalog.json");
 fn vault_root() -> Result<PathBuf> {
     Ok(crate::runtime::data()?.join("pdd-user-v1"))
 }
+#[cfg(windows)]
 fn registry() -> Result<PathBuf> {
     let root = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
@@ -321,10 +322,12 @@ fn shops() -> Result<Vec<Shop>> {
     let root = vault_root()?;
     let mut out = vec![];
     let mut local = HashSet::new();
+    #[cfg(windows)]
     let mut checked = std::collections::HashMap::new();
     if root.try_exists().map_err(|_| IO)? {
         let v = user_vault::open(root, false)?;
-        checked = pins(&v)?;
+        #[cfg(windows)]
+        { checked = pins(&v)?; }
         if table(&v)? {
             let mut last = String::new();
             while let Some(key) = v.1.query(
@@ -344,6 +347,7 @@ fn shops() -> Result<Vec<Shop>> {
             }
         }
     }
+    #[cfg(windows)]
     for mut s in registrations(&registry()?)? {
         if let Some((id, t)) = checked.get(&s.key) {
             s.summary["shopId"] = json!(id);
@@ -425,9 +429,11 @@ fn gate(shop: &str) -> Result<(File, PathBuf)> {
             return Err("pdd_cooldown");
         }
     }
+    #[cfg(windows)]
     let legacy = registry()?
         .join("pdd-read-guard")
         .join(format!("{name}.json"));
+    #[cfg(windows)]
     if legacy.try_exists().map_err(|_| BUSY)? {
         let guard: Value =
             serde_json::from_slice(&fs::read(legacy).map_err(|_| BUSY)?).map_err(|_| BUSY)?;
