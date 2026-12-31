@@ -11,21 +11,66 @@ test('旺店通只在官网填写一次，首次选企业由本人确认',async(
   try {
     const page=await browser.newPage({serviceWorkers:'block'})
     await page.route('**/*',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:
-      '<input name="username"><input type="password"><button onclick="document.body.innerHTML=\'请选择企业<button id=tenant>演示企业</button>\'">登录</button>'}))
-    const job={user:'fixture',password:'synthetic-only'}
+      '<input name="merchantId" placeholder="卖家账号/主账号"><input placeholder="账号名/手机号"><input type="password" name="password"><button onclick="window.__filled=[...document.querySelectorAll(\'input\')].map(e=>e.value);document.body.innerHTML=\'请选择企业<button id=tenant>演示企业</button>\'">登录</button>'}))
+    const job={seller:'fixture-seller',user:'fixture',password:'synthetic-only'}
     await page.goto('https://login.huice.com.invalid/')
     await signInStep(page,job)
     assert.equal(await page.locator('input[type=password]').inputValue(),'')
+    assert.equal(await page.locator('input[name="merchantId"]').inputValue(),'')
     await page.goto('https://login.huice.com/')
     await signInStep(page,job)
     assert.equal(job.submitted,true)
     assert.equal(job.password,'')
+    assert.equal(job.seller,'')
+    assert.deepEqual(await page.evaluate(()=>window.__filled),['fixture-seller','fixture','synthetic-only'])
     await page.evaluate(()=>document.querySelector('#tenant').onclick=()=>document.title='selected')
     await signInStep(page,job)
     assert.equal(await page.title(),'')
     await page.locator('#tenant').click()
     assert.equal(await page.title(),'selected')
   }finally{await browser.close()}
+})
+
+test('旺店通缺少任一登录项时不填写，按钮不可用时不误报提交',async t=>{
+  const browser=await chromium.launch({headless:true,channel:'chromium',chromiumSandbox:true})
+  t.after(()=>browser.close())
+  const page=await browser.newPage({serviceWorkers:'block'})
+  // Keep the official origin for the form guard. Every request is fulfilled locally.
+  await page.route('**/*',route=>route.fulfill({contentType:'text/html; charset=utf-8',body:
+    '<input name="merchantId"><input placeholder="账号名/手机号"><input type="password">'+
+    '<button onclick="document.title=1">登录</button>'}))
+  const open=async()=>{
+    await page.goto('https://login.huice.com/')
+    assert.equal(new URL(page.url()).origin,'https://login.huice.com')
+    assert.equal(await page.locator('input:visible').count(),3)
+  }
+  const credentials=()=>({seller:'demo-seller',user:'demo-user',password:'fixture-only'})
+  for(const key of ['seller','user','password']){
+    await open()
+    const job=credentials()
+    delete job[key]
+    assert.equal(await signInStep(page,job),'wait')
+    assert.equal(job.submitted,false)
+    assert.deepEqual(await page.locator('input').evaluateAll(nodes=>nodes.map(n=>n.value)),['','',''])
+    assert.equal(await page.title(),'')
+  }
+  for(const state of ['disabled','missing','duplicate']){
+    await open()
+    await page.locator('button').evaluate((button,state)=>{
+      if(state==='disabled')button.disabled=true
+      if(state==='missing')button.remove()
+      if(state==='duplicate')button.after(button.cloneNode(true))
+    },state)
+    const job=credentials()
+    await signInStep(page,job)
+    assert.equal(job.submitted,false)
+    assert.equal(job.password,'')
+    assert.equal(await page.title(),'')
+    await page.locator('input[name=merchantId]').fill('manual-edit')
+    await signInStep(page,job)
+    assert.equal(await page.locator('input[name=merchantId]').inputValue(),'manual-edit')
+    assert.equal(job.submitted,false)
+  }
 })
 
 test('快手多店选择等待本人操作，超过五秒或同名时不猜店铺', async t => {

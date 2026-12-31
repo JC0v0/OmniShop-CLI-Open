@@ -6,7 +6,7 @@ const trusted=url=>[erp,'https://login.huice.com'].includes(new URL(url).origin)
 // Only type into one unambiguous login form on an official origin. Do not
 // submit terms, SMS codes or challenges on the user's behalf.
 async function fill(page,job){
-  if(!job.user||!job.password||!trusted(page.url()))return false
+  if(!job.seller||!job.user||!job.password||!trusted(page.url()))return false
   const password=page.locator('input[type=password]:visible')
   if(await password.count()===0){
     const tab=page.getByText(/^(?:账号密码登录|密码登录|账号登录)$/).filter({visible:true})
@@ -16,18 +16,23 @@ async function fill(page,job){
     }
     return false
   }
-  const account=page.locator('input:is([autocomplete=username],[name=username],[name=account],[name=mobile],[placeholder*=账号],[placeholder*=用户名],[placeholder*=手机号],[placeholder*=邮箱]):not([type=password]):visible')
-  if(await account.count()!==1||await password.count()!==1)return false
-  if(!trusted(page.url())||await account.inputValue()||await password.inputValue())return false
+  // 慧策登录页有三个输入框：卖家账号（input[name=merchantId]，占位“卖家账号/主账号”）、
+  // 用户账号（占位“账号名/手机号”，没有 name 属性）和用户密码。缺一项都不提交。
+  const seller=page.locator('input[name="merchantId"]:visible,input[placeholder*="卖家账号"]:visible,input[placeholder*="主账号"]:visible')
+  const account=page.locator('input:is([placeholder*="账号名"],[placeholder*="用户名"],[placeholder*="手机号"],[autocomplete=username],[name=username],[name=account],[name=mobile]):not([name="merchantId"]):not([placeholder*="卖家账号"]):not([placeholder*="主账号"]):not([type=password]):visible')
+  if(await seller.count()!==1||await account.count()!==1||await password.count()!==1)return false
+  if(!trusted(page.url())||await seller.inputValue()||await account.inputValue()||await password.inputValue())return false
   const origin=new URL(page.url()).origin
+  await seller.fill(job.seller)
+  if(new URL(page.url()).origin!==origin)return false
   await account.fill(job.user)
   if(new URL(page.url()).origin!==origin)return false
   await password.fill(job.password)
-  job.user=job.password=''
+  job.seller=job.user=job.password=''
   const button=page.getByRole('button',{name:/^登\s*录$/}).filter({visible:true})
-  if(await button.count()===1&&await button.isEnabled()&&new URL(page.url()).origin===origin){
-    await button.click({timeout:3000})
-  }
+  // A filled form still needs the user's attention when no button can be clicked.
+  if(await button.count()!==1||!await button.isEnabled()||new URL(page.url()).origin!==origin)return false
+  await button.click({timeout:3000})
   return true
 }
 

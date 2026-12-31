@@ -474,13 +474,112 @@ pub enum WdtSubCommand {
     },
     /// 库存查询
     Stock {
-        #[arg(long, default_value_t = 1)]
+        #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u32).range(1..))]
         page: u32,
-        #[arg(long, default_value_t = 20)]
+        #[arg(long, default_value_t = 20, value_parser = clap::value_parser!(u32).range(1..))]
         page_size: u32,
-        /// 商家编码、条码或关键词
+        /// 规格名称模糊关键词（兼容旧写法，等同 --sku-keyword）
         #[arg(long)]
         keyword: Option<String>,
+        /// 仓库 ID（warehouseIds，可重复）
+        #[arg(long)]
+        warehouse_id: Vec<String>,
+        /// 仓库分组 ID（warehouseGroupIds，可重复）
+        #[arg(long)]
+        warehouse_group_id: Vec<String>,
+        /// 编码条件字段：1 商家编码 2 货品编码 3 规格辅助码（有 --goods-keyword 时默认 1）
+        #[arg(long, value_parser = clap::value_parser!(u8).range(1..=3))]
+        goods_field: Option<u8>,
+        /// 编码条件关键词；模糊查 goodsSearchKeywords，加 --goods-exact 精确匹配
+        #[arg(long)]
+        goods_keyword: Option<String>,
+        /// 编码条件使用精确匹配（可逗号或换行分隔多个）
+        #[arg(long)]
+        goods_exact: bool,
+        /// 规格条件字段：1 规格名称 2 规格简称（默认 1）
+        #[arg(long, value_parser = clap::value_parser!(u8).range(1..=2))]
+        sku_field: Option<u8>,
+        /// 规格条件关键词（规格名称或简称）
+        #[arg(long)]
+        sku_keyword: Option<String>,
+        /// 规格条件使用精确匹配
+        #[arg(long)]
+        sku_exact: bool,
+        /// 货品条件字段：1 货品名称 2 货品简称（默认 1）
+        #[arg(long, value_parser = clap::value_parser!(u8).range(1..=2))]
+        spu_field: Option<u8>,
+        /// 货品条件关键词（货品名称或简称）
+        #[arg(long)]
+        spu_keyword: Option<String>,
+        /// 货品条件使用精确匹配
+        #[arg(long)]
+        spu_exact: bool,
+        /// 条码（barcodeNew）
+        #[arg(long)]
+        barcode: Option<String>,
+        /// 默认货位（defaultSkuPosition）
+        #[arg(long)]
+        position: Option<String>,
+        /// 是否有默认货位：true 或 false
+        #[arg(long)]
+        has_position: Option<String>,
+        /// 是否存在库存差异数：true 或 false
+        #[arg(long)]
+        has_diff_stock: Option<String>,
+        /// 库存条件：quality_gte/quality_lte/send_gte/send_lte/available_gte/available_lte/defect_gte/defect_lte/purchase_gte/purchase_lte
+        #[arg(long)]
+        stock_condition: Option<String>,
+        /// 库存条件阈值（必须与 --stock-condition 同时使用）
+        #[arg(long)]
+        stock_value: Option<i64>,
+        /// 商品标签 ID（labelList，可重复）
+        #[arg(long)]
+        label_id: Vec<String>,
+        /// 排除商品标签 ID（excludeLabelList，可重复）
+        #[arg(long)]
+        exclude_label_id: Vec<String>,
+        /// 品牌 ID（brandList，可重复）
+        #[arg(long)]
+        brand_id: Vec<String>,
+        /// 商品状态：0 启用 2 已删除 4 已禁用 101 库存已删除（默认 0）
+        #[arg(long, default_value_t = 0)]
+        goods_status: i64,
+        /// 货品分类路径，可重复，每项如 "1,2,3" 表示一条完整路径
+        #[arg(long)]
+        category_path_id: Vec<String>,
+        /// 货品类型 spuGoodsType（原样传给接口，数字按数字发送）
+        #[arg(long)]
+        spu_goods_type: Option<String>,
+        /// 仓库类型 warehouseTypes（可重复）
+        #[arg(long)]
+        warehouse_type: Vec<String>,
+        /// 默认供应商类型 providerType（原样传给接口）
+        #[arg(long)]
+        provider_type: Option<i64>,
+        /// 默认供应商 ID（providerIds，可重复）
+        #[arg(long)]
+        provider_id: Vec<String>,
+        /// 供应商货品 ID（goodsProviderIds，可重复）
+        #[arg(long)]
+        goods_provider_id: Vec<String>,
+        /// 规格自定义属性，格式 N=值，N 为 1–10，可重复
+        #[arg(long)]
+        prop: Vec<String>,
+        /// 货品创建时间起（goodsCreateStartTime，如 "2026-12-01 00:00:00"）
+        #[arg(long)]
+        created_start: Option<String>,
+        /// 货品创建时间止（goodsCreateEndTime）
+        #[arg(long)]
+        created_end: Option<String>,
+        /// 排序：default/warehouse_sku/warehouse_short_name/warehouse_goods_name/stock_asc/stock_desc
+        #[arg(long, default_value = "default")]
+        sort: String,
+        /// 额外筛选 JSON 对象，覆盖同名字段（用于高级筛选）
+        #[arg(long)]
+        filter_json: Option<String>,
+        /// items 返回字段，逗号分隔的原始字段名；省略时返回全部库存字段
+        #[arg(long)]
+        fields: Option<String>,
     },
     /// 订单查询
     Orders {

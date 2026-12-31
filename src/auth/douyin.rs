@@ -551,7 +551,7 @@ pub(super) fn login(
 
 fn prompt_login(target_shop: Option<&str>) -> Result<Credentials> {
     let user = loop {
-        let username = console::login_field("抖店邮箱或 11 位手机号（不回显，q 取消）> ")?;
+        let username = console::login_field("抖店邮箱或 11 位手机号", false)?;
         let name = username.trim();
         if name.eq_ignore_ascii_case("q") { return Err("cancelled"); }
         if validate_username(name).is_ok() { break name.to_owned(); }
@@ -559,7 +559,7 @@ fn prompt_login(target_shop: Option<&str>) -> Result<Credentials> {
         eprintln!("  账号格式有误。请重新输入完整邮箱或 11 位手机号。");
     };
     let password = if user.contains('@') {
-        console::login_field("抖店邮箱登录密码（不回显）> ")?.to_string()
+        console::login_field("抖店邮箱登录密码", true)?.to_string()
     } else {
         String::new()
     };

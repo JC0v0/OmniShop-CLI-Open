@@ -126,7 +126,7 @@ bash scripts/dev.sh --setup
 | macOS / Linux | `./omnishop account add` | `./omnishop account add --platform douyin` |
 
 1. 在向导里按数字选平台，或输入中文平台名。指定了 `--platform` 就会跳过这一步。
-2. 按提示输入账号和密码，输入时不回显。抖店也支持手机号和短信登录。请在官网窗口完成平台要求的扫码、短信或安全验证。
+2. 账号输入时可见。密码默认显示为星号，按 F2 可显示或隐藏，回车确认或按 Esc 取消后会清空输入行。抖店也支持手机号和短信登录。请在官网窗口完成平台要求的扫码、短信或安全验证。
 3. **首次绑定由你选店。** 只要官网显示选择页面，即使只列出一家，也请亲自选择并确认。旺店通选择企业。平台直接进入后台时，无需再操作。
 4. 等终端显示店铺或企业名称和核验结果。部分平台会自动关闭并重开登录窗口，核对身份后才保存。日常查询复用这份绑定，无需再次选店。
 
@@ -258,10 +258,17 @@ $id = '替换为抖店绑定编号'
 
 ### 旺店通
 
+首次添加时依次输入**卖家账号（主账号）**、**用户账号（登录名或手机号）**和**用户密码**。两个账号输入时可见，密码默认显示星号，按 F2 可切换显示。请在官网完成验证和企业选择。若登录按钮不可用，按终端提示手动完成登录。程序只保存核验后的企业会话。
+
 ~~~powershell
-# 查看仓库，按商家编码或条码查询库存
+.\omnishop.exe account add --platform wdt
 .\omnishop.exe wdt warehouses
-.\omnishop.exe wdt stock --keyword "DEMO-SKU-001" --page 1 --page-size 20
+
+# 示例编码为虚构数据，使用时替换为你的商家编码
+.\omnishop.exe wdt stock --goods-keyword "DEMO-SKU-001" --goods-exact
+
+# 查询可用库存不超过 100 的规格，按库存升序排列
+.\omnishop.exe wdt stock --stock-condition available_lte --stock-value 100 --sort stock_asc --fields warehouseName,skuNo,availableNum
 
 # 查询销售概览和分店明细
 .\omnishop.exe wdt sales-analysis --part overview
@@ -269,6 +276,8 @@ $id = '替换为抖店绑定编号'
 ~~~
 
 只有一个企业绑定时可以省略编号。多企业使用 `--binding` 选择企业，销售分析里的 `--shop-id` 用来筛选企业内的店铺。
+
+库存支持按仓库、条码、货品、规格、供应商和库存阈值等条件查找。`--keyword` 用于模糊匹配规格名称，查条码用 `--barcode`。`--fields` 只筛选 `data.items`，完整分页响应仍在 `data.page`。`data.totalPages` 按 `--filter-json` 合并后的 `pageSize` 计算。接口报错或数据结构异常时命令以非零状态退出。详见[旺店通库存筛选与返回字段](docs/旺店通CLI.md#库存筛选)。
 
 ## 读取结果
 

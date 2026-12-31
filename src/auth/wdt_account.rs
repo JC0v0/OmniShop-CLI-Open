@@ -107,12 +107,16 @@ fn store(v: &Vault, key: Option<&str>, s: &Session, login: bool) -> Result<Value
 
 pub(super) fn login(key: Option<&str>, timeout: u64, expected: Option<&str>) -> Result<Value> {
     // ERP persists the verified session, never the login password.
-    let (user, password) = if key.is_none() && std::io::IsTerminal::is_terminal(&std::io::stdin()) {
-        console::account_password(Platform::Wangdiantong)?
+    let (seller, user, password) = if key.is_none() && std::io::IsTerminal::is_terminal(&std::io::stdin()) {
+        console::wangdiantong_password()?
     } else {
-        (String::new(), String::new())
+        (String::new(), String::new(), String::new())
     };
-    let (user, password) = (Zeroizing::new(user), Zeroizing::new(password));
+    let (seller, user, password) = (
+        Zeroizing::new(seller),
+        Zeroizing::new(user),
+        Zeroizing::new(password),
+    );
     let v = user_vault::open(root()?, key.is_none())?;
     let _guard = key.map(|k| lifecycle::lock(&v, k)).transpose()?;
     let prior = key.map(|k| read(&v, k)).transpose()?;
@@ -124,6 +128,7 @@ pub(super) fn login(key: Option<&str>, timeout: u64, expected: Option<&str>) -> 
     struct Login<'a> {
         profile: &'a Path,
         timeout: u64,
+        seller: &'a str,
         user: &'a str,
         password: &'a str,
         tenant: Option<&'a str>,
@@ -131,7 +136,7 @@ pub(super) fn login(key: Option<&str>, timeout: u64, expected: Option<&str>) -> 
     }
     let bytes = douyin::invoke_bounded(
         Login {
-            profile:profile.path(), timeout, user:&user, password:&password,
+            profile:profile.path(), timeout, seller:&seller, user:&user, password:&password,
             tenant:prior.as_ref().map(|s|s.tenant.as_str()),
             name:prior.as_ref().map(|s|s.name.as_str()),
         },

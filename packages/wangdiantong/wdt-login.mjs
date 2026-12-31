@@ -8,7 +8,7 @@ const profile=job.profile
 const timeout=Number(job.timeout||600)*1000
 async function login(ctx){
   const page=ctx.pages()[0]??await ctx.newPage()
-  if(!job.user)progress('manual_login')
+  if(!job.seller||!job.user||!job.password)progress('manual_login')
   await page.goto('https://erp.huice.com/#/app/base/home',{waitUntil:'domcontentloaded',timeout:45000}).catch(()=>{})
   const deadline=Date.now()+timeout
   let ok=false
