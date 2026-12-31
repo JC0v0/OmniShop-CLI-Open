@@ -59,3 +59,7 @@
 本机开发用 PowerShell 7 在项目根目录运行 `pwsh -File .\dev.ps1 -Test`。首次安装依赖加 `-Setup`。详见 [开发环境与源码分析](开发环境与源码分析.md)。
 
 当前开发入口为 `item223-http/r2/rust-client` 和 `item223-http/r2/login`。构建和测试步骤见[本机开发说明](开发环境与源码分析.md)。
+
+## 许可证
+
+本项目采用 [Apache License 2.0](LICENSE)（`Apache-2.0`），版权归属见 [NOTICE](NOTICE)。第三方组件按各自的许可证使用，详见[第三方依赖说明](THIRD_PARTY_NOTICES.md)。
