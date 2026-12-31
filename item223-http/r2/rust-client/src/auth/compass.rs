@@ -365,7 +365,7 @@ mod tests {
     fn chat_is_explicit_and_single_shop() {
         use crate::args::FeigeCommand;
         let parse = |args: &[&str]| Cli::try_parse_from(
-            ["shop-data", "feige"].into_iter().chain(args.iter().copied())
+            ["omnishop", "feige"].into_iter().chain(args.iter().copied())
         );
         for invalid in [
             &["sessions"][..],
@@ -397,7 +397,7 @@ mod tests {
             assert!(normalize(&[removed.into()], &groups).is_err());
         }
         let q = opts(&[
-            "shop-data",
+            "omnishop",
             "compass",
             "get",
             "交易,search.overview",
@@ -414,7 +414,7 @@ mod tests {
     #[test]
     fn workbench_does_not_require_compass_login() {
         let cli = Cli::try_parse_from([
-            "shop-data",
+            "omnishop",
             "doudian",
             "get",
             "订单,aftersales.returns",
@@ -449,7 +449,7 @@ mod tests {
     #[test]
     fn scope_and_overwrite_protection() {
         let mut q = opts(&[
-            "shop-data",
+            "omnishop",
             "compass",
             "collect",
             "product",

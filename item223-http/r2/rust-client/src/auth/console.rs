@@ -75,7 +75,7 @@ fn prompt(message: &str, minimum: usize) -> Result<Zeroizing<Vec<u8>>> {
     Ok(Zeroizing::new(key.as_bytes().to_vec()))
 }
 pub(super) fn unlock(init: bool) -> Result<Zeroizing<Vec<u8>>> {
-    let key = prompt("小数快采 | 本地加密库口令（16-512 字节，输入不显示）: ", 16)?;
+    let key = prompt("OmniShop CLI | 本地加密库口令（16-512 字节，输入不显示）: ", 16)?;
     if init && key != prompt("再次输入新口令: ", 16)? {
         return Err("confirmation_mismatch");
     }

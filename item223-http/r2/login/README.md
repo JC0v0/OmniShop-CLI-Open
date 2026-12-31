@@ -6,16 +6,16 @@
 
 ### 快手小店登录与查询
 
-运行 `.\shop-data.exe account login --platform kuaishou`，多店时可加 `--shop "完整店名"`。首次登录、选店和验证由用户在官方窗口完成。
+运行 `.\omnishop.exe account login --platform kuaishou`，多店时可加 `--shop "完整店名"`。首次登录、选店和验证由用户在官方窗口完成。
 
 ```powershell
-.\shop-data.exe kuaishou list
-.\shop-data.exe kuaishou shops
-.\shop-data.exe kuaishou check --binding 绑定编号
-.\shop-data.exe kuaishou relogin --binding 绑定编号
-.\shop-data.exe kuaishou get "trade,refunds,orders,aftersales,returns,goods,trend,refundTrend,products" --shop "快手店铺全名"
-.\shop-data.exe kuaishou get packages --shop "快手店铺全名" --date YYYY-MM-DD
-.\shop-data.exe kuaishou get compass --shop "快手店铺全名" --date YYYY-MM-DD
+.\omnishop.exe kuaishou list
+.\omnishop.exe kuaishou shops
+.\omnishop.exe kuaishou check --binding 绑定编号
+.\omnishop.exe kuaishou relogin --binding 绑定编号
+.\omnishop.exe kuaishou get "trade,refunds,orders,aftersales,returns,goods,trend,refundTrend,products" --shop "快手店铺全名"
+.\omnishop.exe kuaishou get packages --shop "快手店铺全名" --date YYYY-MM-DD
+.\omnishop.exe kuaishou get compass --shop "快手店铺全名" --date YYYY-MM-DD
 ```
 
 `trade` 与 `refunds` 使用同一日的全店卡片，`refunds` 明确返回 `refundBasis=refund-day`。`products` 按固定 `shopId`、日期范围和每页 10 条分页读取，最多读取 50 页。`orders` 按 `orderCreateTime` 查询所选日下单；`aftersales` 与 `returns` 按 `applyTimeRange` 共用售后分页，`returns` 只统计 `handlingWayDesc` 含“退货退款”的申请；`goods` 分页读取当前在售商品；`packages` 读取包裹中心视图计数，并按 `startTime/endTime` 分页读取发货单。`compass` 是数据罗盘别名，展开为交易、退款、成交趋势、退款趋势、商品分析和在售商品六项。`s.kwaixiaodian.com` 的订单、售后、商品和包裹接口会在独立 HTTP 上下文中先刷新 `KS-CSRF-Token` 与 `ks-s-ctn`，CSRF 失效时只刷新并重试一次。
@@ -25,15 +25,15 @@
 快语客服工作台 `im.kwaixiaodian.com` 的只读数据走独立 HTTP 网关：沿用 `kuaishou check` 已核验会话里的 `.im.kwaixiaodian.com` cookie（`cs_app_key`），不打开页面。
 
 ```powershell
-.\shop-data.exe kuaishou cs staff --shop "快手店铺全名"
-.\shop-data.exe kuaishou cs core --shop "快手店铺全名" --date YYYY-MM-DD
-.\shop-data.exe kuaishou cs core-trend --shop "快手店铺全名" --date YYYY-MM-DD
-.\shop-data.exe kuaishou cs efficiency --shop "快手店铺全名" --date YYYY-MM-DD
-.\shop-data.exe kuaishou cs realtime --shop "快手店铺全名"
-.\shop-data.exe kuaishou cs examine --shop "快手店铺全名" --date YYYY-MM-DD --page 1 --page-size 10
-.\shop-data.exe kuaishou cs sale --shop "快手店铺全名" --date YYYY-MM-DD --page 1 --page-size 10 --staff-id 客服elementId
-.\shop-data.exe kuaishou cs consult --shop "快手店铺全名" --date YYYY-MM-DD
-.\shop-data.exe kuaishou cs task --shop "快手店铺全名" --date YYYY-MM-DD
+.\omnishop.exe kuaishou cs staff --shop "快手店铺全名"
+.\omnishop.exe kuaishou cs core --shop "快手店铺全名" --date YYYY-MM-DD
+.\omnishop.exe kuaishou cs core-trend --shop "快手店铺全名" --date YYYY-MM-DD
+.\omnishop.exe kuaishou cs efficiency --shop "快手店铺全名" --date YYYY-MM-DD
+.\omnishop.exe kuaishou cs realtime --shop "快手店铺全名"
+.\omnishop.exe kuaishou cs examine --shop "快手店铺全名" --date YYYY-MM-DD --page 1 --page-size 10
+.\omnishop.exe kuaishou cs sale --shop "快手店铺全名" --date YYYY-MM-DD --page 1 --page-size 10 --staff-id 客服elementId
+.\omnishop.exe kuaishou cs consult --shop "快手店铺全名" --date YYYY-MM-DD
+.\omnishop.exe kuaishou cs task --shop "快手店铺全名" --date YYYY-MM-DD
 ```
 
 | 视图 | 页面 | 主要请求 |
@@ -52,7 +52,7 @@
 
 ## 抖店与罗盘
 
-在项目根目录运行 `.\shop-data.exe account login --platform douyin`。多店时可加 `--shop "完整店名"`。在终端输入邮箱和密码或手机号，输入时不回显。按官网提示处理短信或安全验证，选店后由程序核对身份。首次登录前请阅读平台协议。
+在项目根目录运行 `.\omnishop.exe account login --platform douyin`。多店时可加 `--shop "完整店名"`。在终端输入邮箱和密码或手机号，输入时不回显。按官网提示处理短信或安全验证，选店后由程序核对身份。首次登录前请阅读平台协议。
 
 工作台与罗盘独立保存会话。工作台登录后，在本人同意罗盘协议并授权使用已保存账号时，运行 `auth compass-login --binding 绑定编号 --confirm` 登录罗盘。复验见[罗盘 CLI](../../../docs/罗盘CLI.md)。
 
@@ -64,12 +64,12 @@
 在 `item223-http/r2/standard` 下运行以下命令，将 `编号` 换成列表返回的 binding。命令行参数不包含密码和 Cookie。
 
 ```powershell
-.\shop-data.exe login --platform douyin --open-official
-.\shop-data.exe auth list --windows-user
-.\shop-data.exe auth check-session --binding 编号
-.\shop-data.exe auth relogin --binding 编号
-.\shop-data.exe auth add-shop --binding 编号 --next
-.\shop-data.exe auth remove --windows-user --binding 编号 --confirm
+.\omnishop.exe login --platform douyin --open-official
+.\omnishop.exe auth list --windows-user
+.\omnishop.exe auth check-session --binding 编号
+.\omnishop.exe auth relogin --binding 编号
+.\omnishop.exe auth add-shop --binding 编号 --next
+.\omnishop.exe auth remove --windows-user --binding 编号 --confirm
 ```
 
 复验只验证已有会话。重登时如需短信或验证码，由本人处理。移除操作只删除本机绑定。
@@ -82,4 +82,4 @@
 
 ## 快手登录与查询验证
 
-登录或重新登录时在官方窗口完成人工验证。查询遇到验证码时停止并返回 `verification_required`，请运行 `.\shop-data.exe kuaishou relogin --binding 绑定编号`。普通限频返回 `rate_limited`。
+登录或重新登录时在官方窗口完成人工验证。查询遇到验证码时停止并返回 `verification_required`，请运行 `.\omnishop.exe kuaishou relogin --binding 绑定编号`。普通限频返回 `rate_limited`。

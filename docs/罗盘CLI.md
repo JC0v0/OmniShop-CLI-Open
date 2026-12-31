@@ -1,15 +1,15 @@
 # 电商罗盘 CLI
 
-从项目根目录打开 Windows PowerShell 5.1 或 PowerShell 7，使用 `.\shop-data.exe`。无需启用脚本或修改执行策略。根目录程序会调用 `item223-http\r2\standard\shop-data.exe`，请保留原目录结构。本机入口默认按北京时间昨天取数，使用独立 HTTP，逐店只读，不写飞书。
+从项目根目录打开 Windows PowerShell 5.1 或 PowerShell 7，使用 `.\omnishop.exe`。无需启用脚本或修改执行策略。根目录程序会调用 `item223-http\r2\standard\omnishop.exe`，请保留原目录结构。本机入口默认按北京时间昨天取数，使用独立 HTTP，逐店只读，不写飞书。
 
 ## 登录复验
 
 `account check --platform douyin --binding 绑定编号` 先复验工作台，成功后自动复验已有的独立罗盘档案。加 `--compass-only` 只核对罗盘。既有档案复验不提交密码，不勾选协议。每个档案分别核对店名和店铺 ID，成功才更新该档案的 24 小时有效期。平台要求验证、拒绝或身份冲突时停止，不回退到浏览器查报表。
 
 ~~~powershell
-.\shop-data.exe account status --platform douyin
-.\shop-data.exe account check --platform douyin --binding 绑定编号
-.\shop-data.exe account check --platform douyin --binding 绑定编号 --compass-only
+.\omnishop.exe account status --platform douyin
+.\omnishop.exe account check --platform douyin --binding 绑定编号
+.\omnishop.exe account check --platform douyin --binding 绑定编号 --compass-only
 ~~~
 
 后两条分别是联动复验和单独复验，按需选一条。原 auth check-session 同样联动。联动时仅工作台成功、罗盘复验失败返回 partial 和退出码 2，查看 compassCheck.reason。无档案时返回 not_configured，不自动发起新登录。--http-only 仍只核对工作台且不会延长有效期。罗盘被平台限制时，等待平台允许后再处理。
@@ -18,26 +18,26 @@
 
 ```powershell
 # 查看板块和接口，无需登录
-.\shop-data.exe compass list
-.\shop-data.exe compass list 交易
+.\omnishop.exe compass list
+.\omnishop.exe compass list 交易
 # 按板块、接口、名称显示表格
-(.\shop-data.exe compass list | ConvertFrom-Json).data.sections.endpoints | Format-Table id,title
+(.\omnishop.exe compass list | ConvertFrom-Json).data.sections.endpoints | Format-Table id,title
 # 查看本机店铺和已有罗盘登录状态
-.\shop-data.exe compass shops
+.\omnishop.exe compass shops
 
 # 查一家店的指定接口
-.\shop-data.exe compass get trade.terminals --shop "示例旗舰店"
+.\omnishop.exe compass get trade.terminals --shop "示例旗舰店"
 
 # 查两家店的多个板块。PowerShell 中逗号列表请加引号
-.\shop-data.exe compass get "交易,直播,短视频" --shop "示例旗舰店" --shop "示例专卖店"
+.\omnishop.exe compass get "交易,直播,短视频" --shop "示例旗舰店" --shop "示例专卖店"
 
 # 查所有已保存罗盘会话的店铺，输出 10 板块摘要并保存为本地 JSON
-.\shop-data.exe compass get all --all-shops --output .\罗盘昨日.json
+.\omnishop.exe compass get all --all-shops --output .\罗盘昨日.json
 
 # 逐个查询所有已登记接口，按接口短名返回结果
-$catalog = (.\shop-data.exe compass list | ConvertFrom-Json).data.sections
+$catalog = (.\omnishop.exe compass list | ConvertFrom-Json).data.sections
 $targets = $catalog.endpoints.id -join ','
-.\shop-data.exe compass get $targets --all-shops --output .\罗盘接口.json
+.\omnishop.exe compass get $targets --all-shops --output .\罗盘接口.json
 ```
 
 ## 接口索引
@@ -62,7 +62,7 @@ $targets = $catalog.endpoints.id -join ','
 在已核验的店铺按查询名取数。搜索与体验分都使用原有独立 HTTP 接口。
 
 ~~~powershell
-.\shop-data.exe compass get "search.overview,search.trend,search.optimize,experience.trend,experience.overview,experience.rights" --shop "店铺全名"
+.\omnishop.exe compass get "search.overview,search.trend,search.optimize,experience.trend,experience.overview,experience.rights" --shop "店铺全名"
 ~~~
 
 - 搜索失败时可检查各接口的 HTTP 状态、平台业务码 `st` 和 `errorKind`。分类来自平台提示，`other` 表示提示暂未归类，`unspecified` 表示没有可用提示。原始报错正文不会写入结果。待优化商品的总数、首屏条数与页码需相符，有 `page_size` 时返回条数也要一致；`range` 只表示本次请求的起止日期，不是平台回显日期。缺失、数量冲突和确认空列表分别处理。

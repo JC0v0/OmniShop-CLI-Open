@@ -16,7 +16,7 @@ fn run() -> io::Result<i32> {
         .with_file_name("item223-http")
         .join("r2")
         .join("standard")
-        .join("shop-data.exe");
+        .join("omnishop.exe");
     let mut child = Command::new(exe);
     child.args(env::args_os().skip(1));
     // Windows PowerShell 5.1 decodes native pipelines with the console code
@@ -51,7 +51,7 @@ fn main() {
     match run() {
         Ok(code) => std::process::exit(code),
         Err(e) => {
-            eprintln!("Cannot run item223-http/r2/standard/shop-data.exe: {e}");
+            eprintln!("Cannot run item223-http/r2/standard/omnishop.exe: {e}");
             std::process::exit(1);
         }
     }

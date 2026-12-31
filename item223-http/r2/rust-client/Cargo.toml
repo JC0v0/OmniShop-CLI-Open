@@ -6,7 +6,7 @@ edition = "2021"
 publish = false
 
 [[bin]]
-name = "shop-data"
+name = "omnishop"
 path = "src/main.rs"
 
 [dependencies]

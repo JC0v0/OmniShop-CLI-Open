@@ -12,7 +12,7 @@ class Event(c.Structure):
     _fields_=[('kind',w.WORD),('down',w.BOOL),('repeat',w.WORD),('vk',w.WORD),('scan',w.WORD),('ch',w.WCHAR),('control',w.DWORD)]
 assert c.sizeof(Event)==20
 with tempfile.TemporaryDirectory(dir=P(__file__).resolve().parent) as d:
-    folder=P(d);bin=P(__file__).resolve().parents[1]/'r2/standard';exe=folder/'shop-data.exe';lib=folder/'e_sqlcipher.dll'
+    folder=P(d);bin=P(__file__).resolve().parents[1]/'r2/standard';exe=folder/'omnishop.exe';lib=folder/'e_sqlcipher.dll'
     shutil.copyfile(bin/exe.name,exe);shutil.copyfile(bin/lib.name,lib)
     env={k:os.environ[k] for k in ['SystemRoot','WINDIR']};env.update(PATH='',TEMP=d,TMP=d,USERPROFILE=d,LOCALAPPDATA=d,APPDATA=d)
     key=secrets.token_hex(32);bad=secrets.token_hex(32)

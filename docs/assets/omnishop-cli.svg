@@ -34,7 +34,7 @@
       </g>
       <text x="234" y="25" text-anchor="middle" font-size="14" font-family="Segoe UI,Arial,sans-serif" fill="#b0c5df">PowerShell</text>
       <g font-family="Consolas,Menlo,monospace" font-size="18" fill="#dce9fa">
-        <text x="22" y="72"><tspan fill="#5eead4">PS&gt; </tspan>.\shop-data.exe account list</text>
+        <text x="22" y="72"><tspan fill="#5eead4">PS&gt; </tspan>.\omnishop.exe account list</text>
         <text x="22" y="103">{ "status": <tspan fill="#98e9bd">"ok"</tspan>,</text>
         <text x="44" y="130">"data": { "localOnly": <tspan fill="#9fc4ff">true</tspan>,</text>
         <text x="152" y="157">"accounts": [] } }</text>

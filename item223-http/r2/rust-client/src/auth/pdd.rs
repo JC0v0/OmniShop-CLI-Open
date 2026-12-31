@@ -601,11 +601,11 @@ fn remove(key: &str) -> Result<Value> {
 
 fn guidance(code: &str) -> &'static str {
     match code{
-        "pdd_http_session_required" => "此店尚无独立 HTTP 会话，请运行 shop-data.exe pdd check --shop 店铺全名。",
+        "pdd_http_session_required" => "此店尚无独立 HTTP 会话，请运行 omnishop.exe pdd check --shop 店铺全名。",
         "http_staff_id_required" => "HTTP 聊天按客服筛选需填写客服编号。",
-        "verification_required" => "请运行 shop-data.exe pdd check --binding 绑定编号，完成平台验证后再查询。",
+        "verification_required" => "请运行 omnishop.exe pdd check --binding 绑定编号，完成平台验证后再查询。",
         "session_ttl_expired" => "本地会话已到 24 小时上限，请先复验登录。",
-        "login_required" => "请运行 shop-data.exe pdd relogin --binding 绑定编号 重新登录。",
+        "login_required" => "请运行 omnishop.exe pdd relogin --binding 绑定编号 重新登录。",
         "rate_limited" => "平台提示操作频繁，已停止本轮查询，请遵循页面提示。",
         "pdd_cooldown" => "店铺仍在本地冷却期内，本次未请求平台。",
         "platform_rejected" => "平台拒绝了请求，具体原因未明确。请核对 failure 和业务码。",
@@ -990,7 +990,7 @@ mod tests {
     fn only_pdd_reads_are_available() {
         let parse = |words: &[&str]| {
             Cli::try_parse_from(
-                ["shop-data", "pdd"]
+                ["omnishop", "pdd"]
                     .into_iter()
                     .chain(words.iter().copied()),
             )
@@ -1058,7 +1058,7 @@ mod tests {
             targets(&["交易".into(), "trade".into(), "客服".into()]).unwrap(),
             ["trade", "overview", "staff", "history"]
         );
-        let cli = Cli::try_parse_from(["shop-data", "pinduoduo", "list", "交易"]).unwrap();
+        let cli = Cli::try_parse_from(["omnishop", "pinduoduo", "list", "交易"]).unwrap();
         assert_eq!(crate::auth::execute(&cli).unwrap()["endpoint_count"], 1);
     }
 

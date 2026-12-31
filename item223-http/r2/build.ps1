@@ -22,10 +22,10 @@ try {
     if(!$Refresh){$options+='--locked'}
     cargo @options
     if($LASTEXITCODE){throw "$action failed for rust-client"}
-    if(!$Test){Copy-Item 'target/release/shop-data.exe' $out}
+    if(!$Test){Copy-Item 'target/release/omnishop.exe' $out}
     if (!$Test) {
-        rustc --edition 2024 -O -C strip=symbols -C linker=rust-lld.exe -C linker-flavor=ld.lld tools/launcher.rs -o build-tmp/shop-data-launcher.exe
+        rustc --edition 2024 -O -C strip=symbols -C linker=rust-lld.exe -C linker-flavor=ld.lld tools/launcher.rs -o build-tmp/omnishop-launcher.exe
         if ($LASTEXITCODE) { throw 'root launcher build failed' }
-        Copy-Item -LiteralPath build-tmp/shop-data-launcher.exe -Destination "$PSScriptRoot/../../shop-data.exe"
+        Copy-Item -LiteralPath build-tmp/omnishop-launcher.exe -Destination "$PSScriptRoot/../../omnishop.exe"
     }
 } finally {Pop-Location}

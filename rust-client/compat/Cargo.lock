@@ -756,6 +756,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "omnishop"
+version = "1.1.223"
+dependencies = [
+ "chrono",
+ "clap",
+ "serde_json",
+ "shop-data-client",
+]
+
+[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1080,16 +1090,6 @@ name = "shlex"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
-
-[[package]]
-name = "shop-data"
-version = "1.1.223"
-dependencies = [
- "chrono",
- "clap",
- "serde_json",
- "shop-data-client",
-]
 
 [[package]]
 name = "shop-data-client"

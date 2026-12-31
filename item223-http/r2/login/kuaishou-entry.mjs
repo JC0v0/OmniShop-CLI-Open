@@ -1,4 +1,4 @@
-// Embedded by shop-data. The private stdin is the only input channel.
+// Embedded by omnishop. The private stdin is the only input channel.
 let line=''
 process.stdin.setEncoding('utf8')
 for await(const part of process.stdin)line+=part

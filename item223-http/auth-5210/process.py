@@ -6,7 +6,7 @@ audit=Path(__file__).parent.resolve()
 with tempfile.TemporaryDirectory(dir=audit) as tmp:
     root=Path(tmp); state=root/'empty'; env={k:os.environ[k] for k in ('SystemRoot','WINDIR')}
     env.update(PATH='',TEMP=tmp,TMP=tmp,USERPROFILE=tmp,LOCALAPPDATA=tmp,APPDATA=tmp,XSF_SANDBOX_ROOT=str(state),BROWSER=str(root/'absent.exe'))
-    cli='shop-data.exe'
+    cli='omnishop.exe'
     for filename in [cli]:
         src=base/'r2/standard'/filename
         shutil.copyfile(src,root/filename)

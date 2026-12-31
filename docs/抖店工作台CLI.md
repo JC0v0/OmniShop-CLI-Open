@@ -1,35 +1,35 @@
 # 抖店工作台只读查询
 
-从项目根目录运行 `shop-data.exe`，Windows PowerShell 5.1 和 PowerShell 7 均可使用。`douyin` 和 `doudian` 指向同一套工作台命令。电商罗盘另用 [compass](罗盘CLI.md)，两者各自登录，查询工作台不需要先登录罗盘。
+从项目根目录运行 `omnishop.exe`，Windows PowerShell 5.1 和 PowerShell 7 均可使用。`douyin` 和 `doudian` 指向同一套工作台命令。电商罗盘另用 [compass](罗盘CLI.md)，两者各自登录，查询工作台不需要先登录罗盘。
 
 ## 常用命令
 
 ```powershell
 # 查看店铺与可查项目
-.\shop-data.exe douyin shops
-.\shop-data.exe douyin list
+.\omnishop.exe douyin shops
+.\omnishop.exe douyin list
 
 # 查询昨天发货和退货的包裹，并核对接口总数
-.\shop-data.exe douyin get 包裹中心 --all-shops
+.\omnishop.exe douyin get 包裹中心 --all-shops
 
 # 只查发货或退货包裹
-.\shop-data.exe douyin get parcels.daily --all-shops
-.\shop-data.exe douyin get parcels.returns --all-shops
+.\omnishop.exe douyin get parcels.daily --all-shops
+.\omnishop.exe douyin get parcels.returns --all-shops
 
 # 单店查询昨天的退货退款申请量
-.\shop-data.exe douyin get aftersales.returns --shop "示例旗舰店"
+.\omnishop.exe douyin get aftersales.returns --shop "示例旗舰店"
 
 # 两个板块一起查询
-.\shop-data.exe douyin get "订单,售后" --all-shops
+.\omnishop.exe douyin get "订单,售后" --all-shops
 
 # 单店核对昨日订单、本月考试和近 30 天服务工单
-.\shop-data.exe douyin get "orders.daily,feige.exam,feige.tickets" --shop "示例旗舰店"
+.\omnishop.exe douyin get "orders.daily,feige.exam,feige.tickets" --shop "示例旗舰店"
 
 # 只查昨天，跳过实时待办和近 30 天数据
-.\shop-data.exe douyin get "orders.daily,parcels.daily,parcels.returns,aftersales.daily,aftersales.returns,reviews.daily,invoices.daily" --all-shops
+.\omnishop.exe douyin get "orders.daily,parcels.daily,parcels.returns,aftersales.daily,aftersales.returns,reviews.daily,invoices.daily" --all-shops
 
 # 全部查询，另存至新文件
-.\shop-data.exe douyin get all --all-shops --output .\抖店工作台核对.json
+.\omnishop.exe douyin get all --all-shops --output .\抖店工作台核对.json
 ```
 
 `--shop` 可重复指定完整店名。同名店铺请改用 `--binding` 指定本地编号。二者与 `--all-shops` 三选一。默认统计日为北京时间昨天，`--date` 只接受该日期。不要在 CLI 参数中传账号、密码或 Cookie。

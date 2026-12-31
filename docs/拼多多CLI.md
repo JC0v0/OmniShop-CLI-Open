@@ -2,11 +2,11 @@
 
 **只允许独立 HTTP 业务查询。** 订单、商品、聊天正文和客服指标也遵守此规则。遇到 `40002`、`54001` 等业务拒绝时，按响应记录错误并停止，不得切换可见或无头浏览器、监听页面响应取数或调用外部浏览器采集工具。详见 [项目开发规范](../AGENTS.md)。
 
-在电商 CLI 目录运行 `.\shop-data.exe`。拼多多命令是 `pdd`，也可以写 `pinduoduo`。登录、选店及复验使用本机正式版 Chrome。经营、订单、聊天、发票等查询使用独立 HTTP，不会打开窗口。不会导出浏览器登录凭证，不自动上线接待、发送消息、发货、退款、开票或写飞书。
+在电商 CLI 目录运行 `.\omnishop.exe`。拼多多命令是 `pdd`，也可以写 `pinduoduo`。登录、选店及复验使用本机正式版 Chrome。经营、订单、聊天、发票等查询使用独立 HTTP，不会打开窗口。不会导出浏览器登录凭证，不自动上线接待、发送消息、发货、退款、开票或写飞书。
 
 ## 登录和选店
 
-用 `.\shop-data.exe account login --platform pinduoduo` 打开官网。需要指定店铺时追加 `--shop "完整店名"`。
+用 `.\omnishop.exe account login --platform pinduoduo` 打开官网。需要指定店铺时追加 `--shop "完整店名"`。
 
 - 旧版登记的店铺可以直接使用 `pdd check --shop "店铺全名"` 复验。程序按本机店铺表找到该店独立档案，不复制旧密码，不删除旧登记。
 - 新账号在官方窗口完成登录。滑块或短信由本人处理。指定店铺时只自动选择唯一匹配的完整店名。
@@ -15,10 +15,10 @@
 
 ```powershell
 $shop = "示例店甲"
-.\shop-data.exe pdd shops
-.\shop-data.exe pdd check --shop $shop
-.\shop-data.exe pdd list
-.\shop-data.exe pdd list 客服
+.\omnishop.exe pdd shops
+.\omnishop.exe pdd check --shop $shop
+.\omnishop.exe pdd list
+.\omnishop.exe pdd list 客服
 
 ```
 
@@ -26,14 +26,14 @@ $shop = "示例店甲"
 
 ```powershell
 # 默认北京时间昨天。逗号分隔多个项目
-.\shop-data.exe pdd get "trade,quality" --shop $shop
-.\shop-data.exe pdd get "overview,staff" --shop $shop --date 2026-12-27
+.\omnishop.exe pdd get "trade,quality" --shop $shop
+.\omnishop.exe pdd get "overview,staff" --shop $shop --date 2026-12-27
 
 # 只读日报，另存为新文件，已有文件不会被覆盖
-.\shop-data.exe pdd get daily --shop $shop --output .\拼多多日报.json
+.\omnishop.exe pdd get daily --shop $shop --output .\拼多多日报.json
 
 # 依次查询多家店，可用 --all-shops 代替重复的 --shop
-.\shop-data.exe pdd get trade --shop "示例店甲" --shop "示例店乙"
+.\omnishop.exe pdd get trade --shop "示例店甲" --shop "示例店乙"
 ```
 
 `daily` 包含下表前 6 项及退货退款申请数 `returns`。`customer` 包含客服概况、客服绩效、历史聊天对象数。`all` 包含全部 17 个查询项。三个组合都不会带出历史聊天正文。可在 `pdd list` 查看页面路径和接口路径。
@@ -87,17 +87,17 @@ $shop = "示例店甲"
 
 ```powershell
 $shop = "示例店乙"
-.\shop-data.exe pdd get "aftersales,returns" --shop $shop --limit 100
-.\shop-data.exe pdd get parcels --shop $shop --limit 500
-.\shop-data.exe pdd get "products,reviews" --shop $shop --limit 100
-.\shop-data.exe pdd get invoices --shop $shop --date 2026-12-28
+.\omnishop.exe pdd get "aftersales,returns" --shop $shop --limit 100
+.\omnishop.exe pdd get parcels --shop $shop --limit 500
+.\omnishop.exe pdd get "products,reviews" --shop $shop --limit 100
+.\omnishop.exe pdd get invoices --shop $shop --date 2026-12-28
 
 # 读取近 180 天队列中第一份申请的详情，订单和申请日来自同一行
-$queue = .\shop-data.exe pdd get pending --shop $shop | ConvertFrom-Json
+$queue = .\omnishop.exe pdd get pending --shop $shop | ConvertFrom-Json
 $row = $queue.data.shops[0].endpoints[0].rows | Select-Object -First 1
 if ($row.orderId -and $row.time) {
     $day = ([DateTimeOffset]$row.time).ToOffset([TimeSpan]::FromHours(8)).ToString('yyyy-MM-dd')
-    .\shop-data.exe pdd invoice-detail --shop $shop --date $day --order-id $row.orderId
+    .\omnishop.exe pdd invoice-detail --shop $shop --date $day --order-id $row.orderId
 }
 ```
 
@@ -112,25 +112,25 @@ $shop = "示例店乙"
 $day = "2026-12-28"
 
 # 只列聊天对象
-$list = .\shop-data.exe pdd sessions --shop $shop --date $day | ConvertFrom-Json
+$list = .\omnishop.exe pdd sessions --shop $shop --date $day | ConvertFrom-Json
 $list.data.sessions | Format-Table conversationId,buyerName
 
 # 从同日同店列表中选第一位。查第 2 页时两条命令都带上 --page 2
 if ($list.data.sessions.Count -gt 0) {
     $id = $list.data.sessions[0].conversationId
-    $chat = .\shop-data.exe pdd session-detail --shop $shop --date $day --conversation-id $id | ConvertFrom-Json
+    $chat = .\omnishop.exe pdd session-detail --shop $shop --date $day --conversation-id $id | ConvertFrom-Json
     $chat.data.sessions[0].messages | Format-Table time,role,staffName,type,text -Wrap
 }
 
 # 一页带正文，先少量试读
-.\shop-data.exe pdd sessions --shop $shop --date $day --page-size 3 --with-messages
+.\omnishop.exe pdd sessions --shop $shop --date $day --page-size 3 --with-messages
 
 # 在本页可读正文中找关键词
-.\shop-data.exe pdd sessions --shop $shop --date $day --with-messages --keyword "退款"
+.\omnishop.exe pdd sessions --shop $shop --date $day --with-messages --keyword "退款"
 
 # 按订单查询当天聊天
 $order = Read-Host "完整拼多多订单号"
-.\shop-data.exe pdd order-history --shop $shop --date $day --order-id $order
+.\omnishop.exe pdd order-history --shop $shop --date $day --order-id $order
 ```
 
 - 一次只查一家店。可以用 `--binding` 代替 `--shop`。在会话列表和详情里可用 `--staff` 传入平台客服编号 mmsId。当前 HTTP 模式不支持昵称查找。两条命令使用相同的日期、客服、页码和每页条数。`chat` 是 `session-detail` 的别名。

@@ -4,23 +4,23 @@
 
 ```powershell
 # 查询支持的项目和本机店铺
-.\shop-data.exe feige list
-.\shop-data.exe feige shops
+.\omnishop.exe feige list
+.\omnishop.exe feige shops
 
 # 查询两家店的日报、个人绩效和质检
-.\shop-data.exe feige get "daily,staff,quality" --all-shops
+.\omnishop.exe feige get "daily,staff,quality" --all-shops
 
 # 只查看一家店的个人绩效
-.\shop-data.exe feige get staff --shop "示例旗舰店"
+.\omnishop.exe feige get staff --shop "示例旗舰店"
 
 # 本月考试和含今天的近 30 天商家工单
-.\shop-data.exe feige get "exam,tickets" --shop "示例旗舰店"
+.\omnishop.exe feige get "exam,tickets" --shop "示例旗舰店"
 
 # 查询全部项目，另存本地
-.\shop-data.exe feige get all --all-shops --output .\飞鸽核对.json
+.\omnishop.exe feige get all --all-shops --output .\飞鸽核对.json
 
 # 也能和其他抖店工作台查询合并
-.\shop-data.exe douyin get "feige.daily,feige.staff,aftersales.returns" --all-shops
+.\omnishop.exe douyin get "feige.daily,feige.staff,aftersales.returns" --all-shops
 ```
 
 在 `feige get` 后用下列短名或加 `feige.` 前缀，也支持 `all`。在 `douyin get` 后使用 `飞鸽` 或 `feige.` 开头的完整短名。每次仅选择一种店铺范围，可用 `--shop`、`--all-shops` 或全局 `--binding`。文件写入使用新文件名，避免覆盖旧报告。
@@ -33,21 +33,21 @@
 $shop = "示例旗舰店"
 
 # 直接看昨天前 3 条会话里的消息
-$r = .\shop-data.exe feige sessions --shop $shop --page-size 3 --with-messages | ConvertFrom-Json
+$r = .\omnishop.exe feige sessions --shop $shop --page-size 3 --with-messages | ConvertFrom-Json
 foreach ($s in $r.data.sessions) {
     Write-Host $s.startedAt $s.staffName $s.buyerName $s.conversationId
     $s.messages | Format-Table time,role,type,text -Wrap
 }
 
 # 按关键词或客服昵称筛选，不加 --with-messages 时只取会话列表
-.\shop-data.exe feige sessions --shop $shop --keyword "洗发水" --date 2026-12-27
-.\shop-data.exe feige sessions --shop $shop --staff "客服昵称" --page 2 --page-size 10
+.\omnishop.exe feige sessions --shop $shop --keyword "洗发水" --date 2026-12-27
+.\omnishop.exe feige sessions --shop $shop --staff "客服昵称" --page 2 --page-size 10
 
 # 先列出会话，再读取第一条详情。编号保留为字符串
-$list = .\shop-data.exe feige sessions --shop $shop | ConvertFrom-Json
+$list = .\omnishop.exe feige sessions --shop $shop | ConvertFrom-Json
 if ($list.data.sessions.Count -gt 0) {
     $cid = $list.data.sessions[0].conversationId
-    $chat = .\shop-data.exe feige session-detail --shop $shop --conversation-id $cid | ConvertFrom-Json
+    $chat = .\omnishop.exe feige session-detail --shop $shop --conversation-id $cid | ConvertFrom-Json
     $chat.data.sessions[0].messages | Format-Table time,role,type,text -Wrap
 }
 ```

@@ -30,13 +30,13 @@
 <summary><strong>查看全部模块的本地查询清单</strong></summary>
 
 ~~~powershell
-.\shop-data.exe douyin list
-.\shop-data.exe compass list
-.\shop-data.exe feige list
-.\shop-data.exe pdd list
-.\shop-data.exe kuaishou list
-.\shop-data.exe kuaishou cs --help
-.\shop-data.exe wdt --help
+.\omnishop.exe douyin list
+.\omnishop.exe compass list
+.\omnishop.exe feige list
+.\omnishop.exe pdd list
+.\omnishop.exe kuaishou list
+.\omnishop.exe kuaishou cs --help
+.\omnishop.exe wdt --help
 ~~~
 
 `list` 列出程序已接入的查询项。实际能否取数还取决于本机依赖、平台权限、会话状态和数据发布时间。
@@ -45,7 +45,7 @@
 
 ## 安装教程
 
-以下命令在 **Windows x64 的 PowerShell 7** 中执行。首次构建需要联网。安装完成后请保留项目目录结构，根目录的 `shop-data.exe` 会调用 `item223-http/r2/standard/` 下的主程序。
+以下命令在 **Windows x64 的 PowerShell 7** 中执行。首次构建需要联网。安装完成后请保留项目目录结构，根目录的 `omnishop.exe` 会调用 `item223-http/r2/standard/` 下的主程序。
 
 ### 1. 准备环境
 
@@ -130,8 +130,8 @@ pwsh -File .\dev.ps1 -Setup
 看到 `Ready:` 后，运行以下两条命令。以后只改了源码时，用 `pwsh -File .\dev.ps1` 重新构建即可。
 
 ~~~powershell
-.\shop-data.exe --help
-.\shop-data.exe account list
+.\omnishop.exe --help
+.\omnishop.exe account list
 ~~~
 
 全新安装还没有绑定账号时，第二条命令会返回以下 JSON。
@@ -154,27 +154,27 @@ pwsh -File .\dev.ps1 -Setup
 
 ~~~powershell
 $shop = '示例旗舰店'
-.\shop-data.exe account login --platform douyin --shop $shop
+.\omnishop.exe account login --platform douyin --shop $shop
 ~~~
 
 **第二步，确认绑定。** 查看 `data.accounts` 中的 `shop`、`binding` 和 `httpHealth`。同名店铺建议使用绑定编号。
 
 ~~~powershell
-.\shop-data.exe account status --platform douyin
+.\omnishop.exe account status --platform douyin
 ~~~
 
 **第三步，查询数据。** 多个查询项用逗号分隔，整组放在引号里。
 
 ~~~powershell
-.\shop-data.exe douyin get "orders.daily,aftersales.daily" --shop $shop
+.\omnishop.exe douyin get "orders.daily,aftersales.daily" --shop $shop
 ~~~
 
 其他平台从下面选择一条登录命令，按提示完成绑定即可。
 
 ~~~powershell
-.\shop-data.exe account login --platform pinduoduo
-.\shop-data.exe account login --platform kuaishou
-.\shop-data.exe account login --platform wangdiantong
+.\omnishop.exe account login --platform pinduoduo
+.\omnishop.exe account login --platform kuaishou
+.\omnishop.exe account login --platform wangdiantong
 ~~~
 
 <details>
@@ -184,13 +184,13 @@ $shop = '示例旗舰店'
 
 ~~~powershell
 $id = '替换为绑定编号'
-.\shop-data.exe account check --platform douyin --binding $id
-.\shop-data.exe account relogin --platform douyin --binding $id
+.\omnishop.exe account check --platform douyin --binding $id
+.\omnishop.exe account relogin --platform douyin --binding $id
 ~~~
 
 本机会话默认有效期为 24 小时，平台也可能提前使其失效。到期后先复验，登录失效时再重登。普通查询不延长有效期。详见[账号与会话管理](docs/账号与会话改造待办.md)。
 
-如需删除本机绑定，先核对编号，再单独执行 `.\shop-data.exe account remove --platform douyin --binding $id --confirm`。此操作不会注销平台账号。
+如需删除本机绑定，先核对编号，再单独执行 `.\omnishop.exe account remove --platform douyin --binding $id --confirm`。此操作不会注销平台账号。
 
 </details>
 
@@ -202,13 +202,13 @@ $id = '替换为绑定编号'
 
 ~~~powershell
 # 查看昨天发货和退货的包裹
-.\shop-data.exe douyin get "parcels.daily,parcels.returns" --shop "示例旗舰店"
+.\omnishop.exe douyin get "parcels.daily,parcels.returns" --shop "示例旗舰店"
 
 # 查询所有已绑定抖店的客服日报、个人绩效和质检
-.\shop-data.exe feige get "daily,staff,quality" --all-shops
+.\omnishop.exe feige get "daily,staff,quality" --all-shops
 
 # 查看一家店的前 5 条会话，默认不取消息正文
-.\shop-data.exe feige sessions --shop "示例旗舰店" --page-size 5
+.\omnishop.exe feige sessions --shop "示例旗舰店" --page-size 5
 ~~~
 
 查看消息正文时才加 `--with-messages`。聊天内容可能包含个人信息，请限制导出范围。
@@ -219,8 +219,8 @@ $id = '替换为绑定编号'
 
 ~~~powershell
 $id = '替换为抖店绑定编号'
-.\shop-data.exe auth compass-login --binding $id --confirm
-.\shop-data.exe compass get "trade.overview,experience.trend" --binding $id
+.\omnishop.exe auth compass-login --binding $id --confirm
+.\omnishop.exe compass get "trade.overview,experience.trend" --binding $id
 ~~~
 
 市场板块需要单独配置店铺类目，详见[市场类目配置](docs/罗盘CLI.md#市场类目配置)。搜索或体验分数据尚未发布时，检查 `reason` 和平台最近可用日期。
@@ -229,27 +229,27 @@ $id = '替换为抖店绑定编号'
 
 ~~~powershell
 # 列出客服相关查询项
-.\shop-data.exe pdd list 客服
+.\omnishop.exe pdd list 客服
 
 # 查询交易、客服质量与个人绩效
-.\shop-data.exe pdd get "trade,service,staff" --shop "示例店甲"
+.\omnishop.exe pdd get "trade,service,staff" --shop "示例店甲"
 
 # 限制每项业务列表的返回条数
-.\shop-data.exe pdd get "orders,returns" --shop "示例店甲" --limit 20
+.\omnishop.exe pdd get "orders,returns" --shop "示例店甲" --limit 20
 ~~~
 
 ### 快手与快语客服
 
 ~~~powershell
 # 查询店铺交易、退款与商品分析
-.\shop-data.exe kuaishou get "trade,refunds,products" --shop "示例快手店"
+.\omnishop.exe kuaishou get "trade,refunds,products" --shop "示例快手店"
 
 # 查看客服名单与个人考核明细
-.\shop-data.exe kuaishou cs staff --shop "示例快手店"
-.\shop-data.exe kuaishou cs examine --shop "示例快手店" --page 1 --page-size 10
+.\omnishop.exe kuaishou cs staff --shop "示例快手店"
+.\omnishop.exe kuaishou cs examine --shop "示例快手店" --page 1 --page-size 10
 
 # 查询客服销售明细的第 2 页
-.\shop-data.exe kuaishou cs sale --shop "示例快手店" --page 2 --page-size 10
+.\omnishop.exe kuaishou cs sale --shop "示例快手店" --page 2 --page-size 10
 ~~~
 
 快语还支持 `core`、`core-trend`、`efficiency`、`realtime`、`consult` 和 `task`。`realtime` 查询当天实时数据。`examine` 和 `sale` 只返回请求的页，汇总个人数据时请排除 `seller: true` 的店铺行。可以用 `staff` 返回的 `staffId` 筛选销售记录。`--staff-id` 只筛选 `sale` 的明细，顶部卡片仍为店铺口径。
@@ -258,12 +258,12 @@ $id = '替换为抖店绑定编号'
 
 ~~~powershell
 # 查看仓库，按商家编码或条码查询库存
-.\shop-data.exe wdt warehouses
-.\shop-data.exe wdt stock --keyword "DEMO-SKU-001" --page 1 --page-size 20
+.\omnishop.exe wdt warehouses
+.\omnishop.exe wdt stock --keyword "DEMO-SKU-001" --page 1 --page-size 20
 
 # 查询销售概览和分店明细
-.\shop-data.exe wdt sales-analysis --part overview
-.\shop-data.exe wdt sales-analysis --part detail --page 1 --page-size 20
+.\omnishop.exe wdt sales-analysis --part overview
+.\omnishop.exe wdt sales-analysis --part detail --page 1 --page-size 20
 ~~~
 
 只有一个企业绑定时可以省略编号。多企业使用 `--binding` 选择企业，销售分析里的 `--shop-id` 用来筛选企业内的店铺。
@@ -273,7 +273,7 @@ $id = '替换为抖店绑定编号'
 **直接在 PowerShell 中使用 JSON。** 下面的命令只读取本机查询目录，适合验证脚本能否正确解析输出。
 
 ~~~powershell
-$result = .\shop-data.exe douyin list | ConvertFrom-Json
+$result = .\omnishop.exe douyin list | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0) { throw $result.error.message }
 $result.data.sections | Select-Object name, key
 ~~~
@@ -282,7 +282,7 @@ $result.data.sections | Select-Object name, key
 
 ~~~powershell
 $out = Join-Path $HOME ("feige-" + (Get-Date -Format 'yyyyMMdd-HHmmss') + ".json")
-.\shop-data.exe feige get "daily,staff" --all-shops --output $out
+.\omnishop.exe feige get "daily,staff" --all-shops --output $out
 ~~~
 
 | 退出码 | 常见状态 | 脚本如何处理 |
@@ -299,7 +299,7 @@ $out = Join-Path $HOME ("feige-" + (Get-Date -Format 'yyyyMMdd-HHmmss') + ".json
 
 | 遇到的情况 | 建议操作 |
 | --- | --- |
-| 找不到 `shop-data.exe` | 确认在项目根目录运行，并检查构建是否输出 `Ready:`。不要单独移动启动器。 |
+| 找不到 `omnishop.exe` | 确认在项目根目录运行，并检查构建是否输出 `Ready:`。不要单独移动启动器。 |
 | `Missing SQLCipher` 或 `SQLCipher verification failed` | 重新核对 DLL 的位置、架构和 SHA-256，参见[依赖说明](item223-http/r2/native/README.md)。 |
 | `session_ttl_expired` 或 `login_required` | 用 `account check` 复验对应绑定，必要时使用 `account relogin`。 |
 | `verification_required` | 停止查询，手动完成平台验证。快手使用 `kuaishou relogin --binding 绑定编号`。 |

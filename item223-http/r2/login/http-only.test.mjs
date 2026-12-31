@@ -351,7 +351,7 @@ const wdtAuth=readFileSync(new URL('../rust-client/src/auth/wdt_account.rs',impo
 const queryPath=wdtAuth.slice(wdtAuth.indexOf('fn verified_query'),wdtAuth.indexOf('#[cfg(test)]'))
 assert.match(queryPath,/wdt::query/)
 assert.doesNotMatch(queryPath,/Command::new|invoke_bounded|wdt-login|wdt-session-v1|openProfile/)
-for(const file of ['../tools/launcher.rs','../../../shop-data.ps1']){
+for(const file of ['../tools/launcher.rs','../../../omnishop.ps1']){
  const source=readFileSync(new URL(file,import.meta.url),'utf8')
  assert.doesNotMatch(source,/XiaoShuFetch|visible[_-]?browser|pdd\s+visible|--browser-only/i,file)
 }

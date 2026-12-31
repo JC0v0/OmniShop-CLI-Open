@@ -320,8 +320,8 @@ fn run_http(s: &Shop, mut job: Value) -> Result<Value> {
 }
 fn query_message(reason: &str) -> &'static str {
     match reason {
-        "verification_required" => "快手需要重新验证，请运行 shop-data.exe kuaishou relogin --binding 绑定编号，完成验证后再查询。",
-        "login_required" => "快手登录已失效，请运行 shop-data.exe kuaishou relogin --binding 绑定编号。",
+        "verification_required" => "快手需要重新验证，请运行 omnishop.exe kuaishou relogin --binding 绑定编号，完成验证后再查询。",
+        "login_required" => "快手登录已失效，请运行 omnishop.exe kuaishou relogin --binding 绑定编号。",
         "rate_limited" => "快手提示操作频繁，已停止本轮查询。",
         "wrong_shop" | "shop_identity_unverified" => "快手店铺身份未通过核对，已舍弃本次结果。",
         _ => "快手查询未通过核对，请查看 reason 字段。",
@@ -450,7 +450,7 @@ mod tests {
     #[test]
     fn only_kuaishou_reads_are_available() {
         let parse = |words: &[&str]| Cli::try_parse_from(
-            ["shop-data", "kuaishou"].into_iter().chain(words.iter().copied())
+            ["omnishop", "kuaishou"].into_iter().chain(words.iter().copied())
         );
         assert!(matches!(parse(&["get", "daily", "--shop", "测试店"]).unwrap().command, Command::Kuaishou(_)));
         for invalid in [

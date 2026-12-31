@@ -5,9 +5,9 @@ use std::path::PathBuf;
 
 #[derive(Parser)]
 #[command(
-    name = "XiaoShuFetch",
+    name = "omnishop",
     version,
-    about = "小数快采 · 抖店工作台用 douyin list，飞鸽用 feige list，拼多多用 pdd list，罗盘用 compass list"
+    about = "OmniShop CLI · 抖店、拼多多、快手、旺店通账号管理与只读查询"
 )]
 pub struct Cli {
     /// 业务查询只使用独立 HTTP。登录和复验单独打开窗口。
@@ -375,7 +375,7 @@ pub enum CompassCommand {
     #[command(visible_alias="catalog")]
     List { section: Option<String> },
     /// 只读查询。支持完整店名、全店或全局 --binding，三选一
-    #[command(visible_alias="collect", after_help="示例：\n  shop-data feige get daily,staff --all-shops\n  shop-data douyin get 订单 --shop 店铺全名\n  shop-data douyin get aftersales.returns,invoices.pending --all-shops\n  shop-data compass get 交易,搜索 --all-shops\n  shop-data compass get all --all-shops --output report.json")]
+    #[command(visible_alias="collect", after_help="示例：\n  .\\omnishop.exe feige get daily,staff --all-shops\n  .\\omnishop.exe douyin get 订单 --shop 店铺全名\n  .\\omnishop.exe douyin get aftersales.returns,invoices.pending --all-shops\n  .\\omnishop.exe compass get 交易,搜索 --all-shops\n  .\\omnishop.exe compass get all --all-shops --output report.json")]
     Get(CompassGet),
 }
 

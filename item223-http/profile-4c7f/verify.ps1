@@ -9,7 +9,7 @@ $env:CARGO_ENCODED_RUSTFLAGS=@('-C','linker=rust-lld.exe','-C','linker-flavor=ld
 $options=@('--offline','--locked','--release','-j','3','--manifest-path','rust-client/Cargo.toml')
 cargo test @options --lib -- 'auth::tests::profile_tests::' 'auth::tests::isolation_rename_conflicts_atomic_rollback_and_revocation' --nocapture
 if($LASTEXITCODE){throw 'profile tests failed'}
-cargo build @options --bin shop-data
+cargo build @options --bin omnishop
 if($LASTEXITCODE){throw 'CLI build failed'}
-Copy-Item target/release/shop-data.exe standard/shop-data.exe
-Get-FileHash standard/shop-data.exe | Format-List
+Copy-Item target/release/omnishop.exe standard/omnishop.exe
+Get-FileHash standard/omnishop.exe | Format-List
