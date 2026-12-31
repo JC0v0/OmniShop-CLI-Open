@@ -1,0 +1,94 @@
+name: SQLCipher Windows x64
+on:
+  workflow_dispatch:
+  push:
+    branches: ['build/sqlcipher-*']
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_TAG: sqlcipher-4.22.0-win-x64-r1
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: sqlcipher/sqlcipher
+          ref: 9c847bda1c2a24f1fdec634399529253163766fc # v4.22.0
+          persist-credentials: false
+          path: sqlcipher
+      - name: Build SQLCipher amalgamation and static OpenSSL
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64-win32 tcl
+          curl -fsSL --retry 3 -o openssl.tar.gz https://github.com/openssl/openssl/releases/download/openssl-3.5.9/openssl-3.5.9.tar.gz
+          echo "603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a  openssl.tar.gz" | sha256sum -c -
+          tar -xzf openssl.tar.gz
+          cd sqlcipher
+          ./configure --with-tempstore=yes
+          make sqlite3.c
+          cd ../openssl-3.5.9
+          ./Configure mingw64 --cross-compile-prefix=x86_64-w64-mingw32- no-shared no-tests no-module no-dso no-autoload-config
+          make -s -j"$(nproc)" build_libs
+      - name: Link standalone DLL and collect licenses
+        run: |
+          set -euo pipefail
+          mkdir dist
+          x86_64-w64-mingw32-gcc -O2 -shared -static-libgcc -s -Wl,--no-insert-timestamp \
+            '-DSQLITE_API=__declspec(dllexport)' -DSQLITE_THREADSAFE=1 -DSQLITE_TEMP_STORE=2 \
+            -DSQLITE_HAS_CODEC -DSQLITE_EXTRA_INIT=sqlcipher_extra_init \
+            -DSQLITE_EXTRA_SHUTDOWN=sqlcipher_extra_shutdown -DSQLITE_OMIT_LOAD_EXTENSION \
+            -Iopenssl-3.5.9/include sqlcipher/sqlite3.c openssl-3.5.9/libcrypto.a \
+            -lws2_32 -lcrypt32 -lgdi32 -ladvapi32 -luser32 -lbcrypt -o dist/e_sqlcipher.dll
+          x86_64-w64-mingw32-objdump -p dist/e_sqlcipher.dll | grep 'DLL Name'
+          cp sqlcipher/LICENSE.md dist/SQLCipher-LICENSE.md
+          cp openssl-3.5.9/LICENSE.txt dist/OpenSSL-LICENSE.txt
+          cd dist
+          sha256sum e_sqlcipher.dll > SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: sqlcipher-win-x64
+          path: dist/
+          if-no-files-found: error
+  test:
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: sqlcipher-win-x64
+          path: dist
+      - name: Test Windows x64 driver with synthetic data
+        run: python -I tests/sqlcipher.py dist/e_sqlcipher.dll
+  draft:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: sqlcipher-win-x64
+          path: dist
+      - name: Stage the tested files for release
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS
+          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --draft --latest=false --title "SQLCipher 4.22.0 · Windows x64 · r1" \
+            --notes "OmniShop build of SQLCipher Community 4.22.0 with static OpenSSL 3.5.9. Licenses and checksums attached. Build: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            e_sqlcipher.dll SHA256SUMS SQLCipher-LICENSE.md OpenSSL-LICENSE.txt
