@@ -1,6 +1,9 @@
 **/node_modules/
 /omnishop.exe
 **/target/
+/data/
+/item223-http/
+/rust-client/
 **/auth223-v1/
 **/douyin-user-v1/
 **/pdd-user-v1/
@@ -9,9 +12,6 @@
 **/wdt-session-v1.json
 **/pdd-guard-v1/
 **/state223/
-item223-http/r2/standard/
-item223-http/r2/build-tmp/
-item223-http/*.log
 本地核对/
 
 # Local business reports, legacy delivery material and account state
@@ -52,10 +52,10 @@ cookies.json
 storageState.json
 shops.json
 *.json
-!item223-http/r2/login/package.json
-!item223-http/r2/login/package-lock.json
-!item223-http/r2/login/*-catalog.json
-!item223-http/r2/login/wdt-orders-template.json
+!package.json
+!package-lock.json
+!packages/*/*-catalog.json
+!packages/wangdiantong/wdt-orders-template.json
 # Root operational notes include real store examples. Share the reference copies in docs/.
 /电商CLI功能与业务接口总览.md
 /电商CLI业务接口清单.csv
@@ -104,8 +104,8 @@ shops.json
 
 # Runtime dependencies are never committed.
 *.dll
-/item223-http/r2/login/compass-anti-sdk.js
-/item223-http/r2/login/pdd-anti-process.js
-/item223-http/r2/login/pdd-anti-sdk.js
-/item223-http/r2/native/e_sqlcipher.dll
+/packages/compass/compass-anti-sdk.js
+/packages/pinduoduo/pdd-anti-process.js
+/packages/pinduoduo/pdd-anti-sdk.js
+/native/e_sqlcipher.dll
 *.nupkg

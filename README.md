@@ -21,7 +21,7 @@
 | [电商罗盘](docs/罗盘CLI.md) | `compass` | 交易、直播、短视频、商品卡、搜索、商品、营销、体验、人群、市场，10 个板块共 26 项 |
 | [飞鸽客服](docs/飞鸽CLI.md) | `feige` | 客服日报、个人绩效、质检、考试、工单等 20 项报表，另有会话列表与详情 |
 | [拼多多](docs/拼多多CLI.md) | `pdd` | 交易、售后质量、体验分、客服、商品、订单、包裹、发票等 17 项，另有聊天与发票详情 |
-| [快手小店与快语客服](item223-http/r2/login/README.md) | `kuaishou` | 10 项店铺查询，另有客服接待、效率、考核、销售、咨询及任务单等 9 个视图 |
+| [快手小店与快语客服](docs/登录与快手CLI.md) | `kuaishou` | 10 项店铺查询，另有客服接待、效率、考核、销售、咨询及任务单等 9 个视图 |
 | [旺店通 ERP](docs/旺店通CLI.md) | `wdt` | 仓库、库存、订单、货品、规格、组合装、入库、出库、调拨、台账、物流、销售分析 |
 
 飞鸽的 20 项报表已经包含在抖店工作台的 33 项中。**飞鸽复用抖店登录，罗盘需要单独授权。** 旺店通按企业绑定，一家企业下可以有多家店铺。
@@ -45,7 +45,7 @@
 
 ## 安装教程
 
-以下命令在 **Windows x64 的 PowerShell 7** 中执行。首次构建需要联网。安装完成后请保留项目目录结构，根目录的 `omnishop.exe` 会调用 `item223-http/r2/standard/` 下的主程序。
+以下命令在 **Windows x64 的 PowerShell 7** 中执行。首次构建需要联网。安装完成后请保留项目目录结构，根目录的 `omnishop.exe` 会调用 `packages/` 下的 Node.js 模块。
 
 ### 1. 准备环境
 
@@ -77,7 +77,7 @@ Set-Location .\OmniShop-CLI-Open
 
 ### 3. 准备 SQLCipher
 
-从 [NuGet 下载 SQLitePCLRaw.lib.e_sqlcipher 2.1.11](https://www.nuget.org/packages/SQLitePCLRaw.lib.e_sqlcipher/2.1.11)，将 `.nupkg` 作为 ZIP 打开，取出 `runtimes/win-x64/native/e_sqlcipher.dll`，放在 `item223-http/r2/native/` 下。按[依赖说明](item223-http/r2/native/README.md)核对 SHA-256，或直接使用下面的脚本完成这一步。
+从 [NuGet 下载 SQLitePCLRaw.lib.e_sqlcipher 2.1.11](https://www.nuget.org/packages/SQLitePCLRaw.lib.e_sqlcipher/2.1.11)，将 `.nupkg` 作为 ZIP 打开，取出 `runtimes/win-x64/native/e_sqlcipher.dll`，放在 `native/` 下。按[依赖说明](native/README.md)核对 SHA-256，或直接使用下面的脚本完成这一步。
 
 <details>
 <summary><strong>用 PowerShell 自动下载、校验并提取 DLL</strong></summary>
@@ -87,7 +87,7 @@ Set-Location .\OmniShop-CLI-Open
 ~~~powershell
 $uri = 'https://api.nuget.org/v3-flatcontainer/sqlitepclraw.lib.e_sqlcipher/2.1.11/sqlitepclraw.lib.e_sqlcipher.2.1.11.nupkg'
 $package = Join-Path ([IO.Path]::GetTempPath()) ("omnishop-" + [guid]::NewGuid().ToString('N') + '.nupkg')
-$dll = Join-Path $PWD 'item223-http\r2\native\e_sqlcipher.dll'
+$dll = Join-Path $PWD 'native\e_sqlcipher.dll'
 $packageHash = '461EF5DD142784B44B22662F853DD5DE7A2D28E9C98E0165F26733D81A355696'
 $dllHash = '895C0F5203352446F159D7780021B69B280DEC6347C434C7A643AD6B7D0D883B'
 
@@ -124,10 +124,10 @@ try {
 ### 4. 构建并检查安装
 
 ~~~powershell
-pwsh -File .\dev.ps1 -Setup
+pwsh -File .\scripts\dev.ps1 -Setup
 ~~~
 
-看到 `Ready:` 后，运行以下两条命令。以后只改了源码时，用 `pwsh -File .\dev.ps1` 重新构建即可。
+看到 `Ready:` 后，运行以下两条命令。以后只改了源码时，用 `pwsh -File .\scripts\dev.ps1` 重新构建即可。
 
 ~~~powershell
 .\omnishop.exe --help
@@ -299,13 +299,28 @@ $out = Join-Path $HOME ("feige-" + (Get-Date -Format 'yyyyMMdd-HHmmss') + ".json
 
 | 遇到的情况 | 建议操作 |
 | --- | --- |
-| 找不到 `omnishop.exe` | 确认在项目根目录运行，并检查构建是否输出 `Ready:`。不要单独移动启动器。 |
-| `Missing SQLCipher` 或 `SQLCipher verification failed` | 重新核对 DLL 的位置、架构和 SHA-256，参见[依赖说明](item223-http/r2/native/README.md)。 |
+| 找不到 `omnishop.exe` | 确认在项目根目录运行，并检查构建是否输出 `Ready:`。请保留 `packages/` 和 `native/`。 |
+| `Missing SQLCipher` 或 `SQLCipher verification failed` | 重新核对 DLL 的位置、架构和 SHA-256，参见[依赖说明](native/README.md)。 |
 | `session_ttl_expired` 或 `login_required` | 用 `account check` 复验对应绑定，必要时使用 `account relogin`。 |
 | `verification_required` | 停止查询，手动完成平台验证。快手使用 `kuaishou relogin --binding 绑定编号`。 |
 | `wrong_shop` 或 `identity_mismatch` | 检查店名和绑定编号，重新确认登录的店铺或企业，丢弃不匹配的结果。 |
 | `anti_content_unavailable` 或 `compass_sdk_unavailable` | 对应平台依赖不可用。重新登录无法补齐缺失的 SDK。 |
 | `--date` 被拒绝 | 多数日报默认按北京时间昨天查询。抖店、飞鸽报表及罗盘的 `get` 只支持昨天，历史会话和其他模块请查看各自的 `--help`。 |
+
+## 项目结构
+
+| 路径 | 用途 |
+| --- | --- |
+| `src/` | Rust 主程序、命令解析、账号管理及平台模块 |
+| `packages/` | 抖店、罗盘、飞鸽、拼多多、快手、旺店通及共享 Node.js 模块 |
+| `native/` | SQLCipher 原生依赖 |
+| `scripts/` | 安装、构建与测试脚本 |
+| `tests/` | Node.js 离线测试及 CLI 进程测试，Rust 单元测试随源码存放 |
+| `docs/` | 平台命令和使用说明 |
+
+运行时从项目根目录加载模块。`data/` 保存本机账号和会话，`target/` 存放编译缓存和诊断日志，两者均不提交。
+
+从旧版升级时，先关闭旧程序和登录窗口，备份原运行目录。将各平台的账号档案目录整体移到新版本的 `data/` 下，保留目录名和文件权限，不要覆盖已有绑定。使用原 Windows 用户运行 `.\omnishop.exe account list` 核对绑定。
 
 ## 参与开发
 
@@ -313,10 +328,10 @@ $out = Join-Path $HOME ("feige-" + (Get-Date -Format 'yyyyMMdd-HHmmss') + ".json
 
 ~~~powershell
 # 已安装依赖后，运行核心离线测试
-node --test item223-http/r2/login/http-only.test.mjs item223-http/r2/login/pdd.test.mjs item223-http/r2/login/pdd-wire.test.mjs
+node --test tests/http-only.test.mjs tests/pdd.test.mjs tests/pdd-wire.test.mjs
 
 # 完整本地检查另需可运行的 Python 3
-pwsh -File .\dev.ps1 -Test
+pwsh -File .\scripts\dev.ps1 -Test
 ~~~
 
 离线测试使用模拟数据，不能证明真实店铺已有权限或平台接口当前可用。请将业务导出和账号资料保存在版本控制之外。

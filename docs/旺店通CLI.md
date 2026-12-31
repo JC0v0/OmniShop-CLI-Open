@@ -38,7 +38,7 @@
 ```
 
 - 全部为只读接口，走独立 HTTP（`https://erp.huice.com/api/main/...`），不打开浏览器查询；浏览器仅用于 `wdt login`。
-- 订单查询的 `mainShowFields` 显示字段模板来自 `item223-http/r2/login/wdt-orders-template.json`（离线抓包所得，编译时嵌入）。
+- 订单查询的 `mainShowFields` 显示字段模板来自 `packages/wangdiantong/wdt-orders-template.json`（离线抓包所得，编译时嵌入）。
 - 物流轨迹查询必须带 `sysLogisticsCode`（订单查询里的快递公司编码），否则平台会误报「获取快递单号时间超过90天」；`data:[]` 表示暂无轨迹。
 - 销售运营分析走 `POST /api/ds-gw/ds-report/analysis/execute`：`--part overview` 为 `saleGoodsOverviewDimensionList` 概览，`--part detail` 为 `saleGoodsAnalysisDimensionList` 店铺明细（分页），`all`（默认）两段都取。返回 `columnMetaData`（列定义）、`records`（行）、`summation`、`pageInfo`。日期缺省为北京时间昨天。
 - 销售运营分析筛选项（对应页面全部筛选条件）：`--shop-id`（店铺 `shopIds`）、`--warehouse-id`、`--logistics-id`、`--class-id`（分类）、`--brand-id`、`--salesman-id`（业务员）、`--anchor-id`（主播）、`--order-status`（系统订单状态 `omsOrderStatus`）、`--plat-order-status`、`--refund-status`（`mainRefundStatusList`）、`--refund-type`（售后类型）、`--order-type`、`--remark-flag`（标旗）、`--trade-label-id`（订单标签）、`--order-from`（订单来源）、`--province-id` / `--city-id` / `--region-id`（省市区域）、`--plat-order-no`（平台订单号）、`--is-gift`、`--is-follow-order`（1 跟单 0 不跟单，默认 1）、`--caliber-type`（口径，默认 106）、`--anchor-type`（默认 3）；以及 `--filter-json '{"goods":{...}}'` 直接合并任意 filter 键（货品/商家编码模糊等复杂对象用它）。
