@@ -21,6 +21,13 @@ with tempfile.TemporaryDirectory(dir=audit) as tmp:
         return body
     for cmd in ['','auth','auth status','auth remove','collect','douyin get','stockin warehouses','stockin sku','stockin list','stockin check','stockin detail']:
         call(cli,cmd.split()+['--help'],ok=True,help=True)
+    for cmd in ['account','account add','account manage','account login','account check','account relogin']:
+        call(cli,cmd.split()+['--help'],ok=True,help=True)
+    for cmd in ['account add','account manage','account login','account add-shop','account add --platform pdd --quiet']:
+        assert call(cli,cmd.split())['error']['code']=='interactive_required'
+    for platform in ['pdd','wdt','ks','douyin','拼多多','快手','旺店通','抖店']:
+        assert call(cli,['account','check','--platform',platform,'--shop','不存在的测试店'])['error']['code']=='shop_not_found'
+    assert call(cli,['account','relogin','--platform','pdd','--shop','测试店','--binding','a'*64])['error']['code']=='invalid_arguments'
     for cmd in ['sync --help','invoices --help','collect --sync','reviews auto-reply --help','reviews auto-reply --platform douyin --all --dry-run','stockin create --help','stockin create --warehouse W --items-file absent.json --dry-run','stockin list --draft','stockin upload']:
         assert call(cli,cmd.split())['error']['code']=='invalid_arguments'
     for cmd in ['collect --all --no-sync','stockin warehouses']+['collect --platform '+p for p in ['douyin','pinduoduo','kuaishou','wangdiantong']]:

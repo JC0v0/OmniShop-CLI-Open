@@ -1,6 +1,7 @@
 import {setTimeout as delay} from 'node:timers/promises'
 import {loginUrl,home,fail} from './kuaishou-protocol.mjs'
 import {openProfile,newPage} from './kuaishou-browser.mjs'
+import {progress} from '../shared/login-progress.mjs'
 
 async function inspect(p){
   return p.evaluate(()=>{
@@ -18,7 +19,8 @@ async function inspect(p){
       invalid:/账号或密码错误|密码错误|账号不存在|账号已被?锁定|登录失败/.test(alerts+' '+body),
       ownerPasswordBlocked:/密码登录存在安全隐患|请使用扫码登录/.test(alerts+' '+body),
       blocked:/操作频繁|请求频繁|稍后再试|操作过于频繁/.test(alerts+' '+body),
-      selector:/选择.{0,4}店铺|请选择.*店铺|选择.*商家|切换店铺/.test(body),
+      selector:/请选择.{0,8}店铺|选择登录店铺|选择.{0,4}商家/.test(body) ||
+        /选择.{0,4}店铺|切换店铺/.test(body)&&[...document.querySelectorAll('[class*=shop-item],[class*=shopItem],[class*=store-item],[role=option]')].some(visible),
       loginText:/密码登录/.test(body),
       loggedIn:!!document.querySelector('.header-popover-info__username,[class*=header-popover-info__username],[class*=shop-name],[class*=shopName],[class*=store-name]')
     }
@@ -29,14 +31,20 @@ export function pageNameExpression(){
   const pick=s=>[...document.querySelectorAll(s)].filter(visible).map(x=>(x.innerText||'').trim()).find(x=>x&&x.length<=80)
   return pick('.header-popover-info__username,[class*=header-popover-info__username],[class*=shop-name],[class*=shopName],[class*=seller-name],[class*=store-name]')??null
 }
-async function fillOnce(p,credentials,shop){
+async function fillOnce(p,credentials){
   if(!credentials?.user||!credentials?.password)return false
+  const checkOrigin=()=>{
+    if(new URL(p.url()).origin!==new URL(loginUrl).origin)fail('form')
+  }
+  checkOrigin()
   const phone=p.locator('input[placeholder*="手机号"],input[placeholder*="账号"],input[type=text]:visible').filter({visible:true}).first()
   const pass=p.locator('input[type=password]:visible').first()
   if(!await phone.isVisible()||!await pass.isVisible())fail('form')
   await phone.fill('')
+  checkOrigin()
   await phone.fill(String(credentials.user))
   await pass.fill('')
+  checkOrigin()
   await pass.fill(String(credentials.password))
   const agreement=p.locator('label,[class*=agreement],[class*=policy]').filter({hasText:/用户协议|隐私政策|隐私条款/})
     .locator('input[type=checkbox],[role=checkbox]').filter({visible:true})
@@ -49,17 +57,24 @@ async function fillOnce(p,credentials,shop){
 export async function loginPage(p,job){
   await p.goto(loginUrl,{waitUntil:'domcontentloaded',timeout:30000})
   const end=Date.now()+Number(job.timeout??600)*1000
-  let submitted=false,selected=false,last='',loginAttemptAt=0,employeeTried=false,qrMode=false,roleChosen=false,selectorSeenAt=0
+  let submitted=false,selected=false,loginAttemptAt=0,employeeTried=false,qrMode=false,roleChosen=false
   await delay(1200)
   while(Date.now()<end){
     if(p.isClosed())fail('window_interrupted')
     const url=new URL(p.url())
     const state=await inspect(p)
     if(!state){await delay(500);continue}
-    const onLogin=url.hostname==='login.kwaixiaodian.com'||url.pathname.startsWith('/login')
-    const step=state.challenge?'manual_challenge':state.selector?'select_shop':!onLogin&&!state.password?'logged_in':submitted?'submitted':'manual_login'
-    if(step!==last){last=step}
-    if(onLogin&&!roleChosen&&!qrMode){
+    if(!trusted(url.href)){await delay(500);continue}
+    const onLogin=url.origin===new URL(loginUrl).origin||url.pathname.startsWith('/login')
+    const step=state.challenge?'manual_challenge':state.selector?(job.shopId?'reuse':'select_shop'):!onLogin&&!state.password?'logged_in':submitted?'submitted':'manual_login'
+    progress(step)
+    if(state.blocked)fail('rate_limited')
+    if(state.challenge){await delay(700);continue}
+    if(state.selector){
+      if(job.shopId && job.shop)selected=await restoreChoice(p,job.shop,selected)
+      await delay(600);continue
+    }
+    if(onLogin&&job.credentials?.user&&!roleChosen&&!qrMode){
       const employee=p.getByText(/^我是员工$/,{exact:true}).filter({visible:true})
       if(await employee.count()===1){
         await employee.click({timeout:4000}).catch(()=>{})
@@ -69,7 +84,7 @@ export async function loginPage(p,job){
       const passwordInput=p.locator('input[type=password]:visible')
       if(await passwordInput.count()>0)roleChosen=true
     }
-    if(state.ownerPasswordBlocked&&!employeeTried){
+    if(state.ownerPasswordBlocked&&job.credentials?.user&&!employeeTried){
       if(job.credentials?.user){
         // Owner password sign-in is blocked by the platform. Employee
         // password sign-in is still supported, so try that once before
@@ -82,10 +97,6 @@ export async function loginPage(p,job){
       }
       await delay(700);continue
     }
-    if(state.challenge||state.blocked){
-      if(state.blocked)fail('rate_limited')
-      await delay(700);continue
-    }
     if(state.invalid&&!qrMode){
       if(employeeTried){
         const owner=p.getByText(/^我是店主$/,{exact:true}).filter({visible:true})
@@ -96,36 +107,7 @@ export async function loginPage(p,job){
       }
       fail('invalid_credentials')
     }
-    // After the login submission Kuaishou may show one shop chooser page.
-    // Select the exact shop name, then press its confirm/enter button if the
-    // chooser remains visible. Never guess among several unnamed stores.
-    if(state.selector){
-      if(!selectorSeenAt)selectorSeenAt=Date.now()
-      if(job.shop&&!selected){
-        const name=String(job.shop)
-        const escaped=name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')
-        let choices=p.getByText(name,{exact:true}).filter({visible:true})
-        if(await choices.count()===0)
-          choices=p.getByRole('button',{name:new RegExp(escaped)}).filter({visible:true})
-        if(await choices.count()>0){
-          await choices.first().click({timeout:4000})
-          selected=true
-          await delay(650)
-          continue
-        }
-      }else if(selected){
-        const confirm=p.getByRole('button',{name:/^(?:确定|确认|进入店铺|下一步|登录)$/}).filter({visible:true})
-        if(await confirm.count()===1){await confirm.click({timeout:4000});selected=false;await delay(800);continue}
-        const confirmText=p.getByText(/^(?:确定|确认|进入店铺|下一步)$/,{exact:true}).filter({visible:true})
-        if(await confirmText.count()===1){await confirmText.click({timeout:4000});selected=false;await delay(800);continue}
-      }else{
-        const options=p.locator('[class*=shop-item],[class*=shopItem],[class*=store-item],[role=option]').filter({visible:true})
-        const count=await options.count()
-        if(count===1){await options.first().click({timeout:4000});selected=true;await delay(650);continue}
-        if(Date.now()-selectorSeenAt>5000)fail('shop_selector_required')
-      }
-      await delay(600);continue
-    }
+
     if(!onLogin&&!state.password){
       // The business home is opened only to prove session identity, never to
       // collect orders, products or reports.
@@ -139,8 +121,9 @@ export async function loginPage(p,job){
         const tab=p.getByText(/^(?:账号密码登录|密码登录)$/,{exact:true}).filter({visible:true})
         if(await tab.count()===1){await tab.click({timeout:4000}).catch(()=>{});await delay(350)}
       }
-      const filled=await fillOnce(p,job.credentials,job.shop).catch(e=>{if(p.isClosed())fail('window_interrupted');throw e})
+      const filled=await fillOnce(p,job.credentials).catch(e=>{if(p.isClosed())fail('window_interrupted');throw e})
       if(filled){
+        if(new URL(p.url()).origin!==new URL(loginUrl).origin)fail('form')
         const button=p.getByRole('button',{name:/快手APP账号授权登录|授权登录|登\s*录/}).filter({visible:true}).first()
         if(!await button.isVisible()||!await button.isEnabled())fail('form')
         loginAttemptAt=Date.now()
@@ -152,12 +135,42 @@ export async function loginPage(p,job){
   }
   fail('login_timeout')
 }
-export async function authenticate(job){
-  const session=await openProfile(job)
-  try{
-    const page=await newPage(session)
-    return await loginPage(page,job)
-  }finally{await session.close().catch(()=>{})}
+export async function restoreChoice(p,name,selected=false){
+  if(!name||!trusted(p.url()))fail('shop_identity_unverified')
+  if(!selected){
+    let choices=p.getByText(name,{exact:true}).filter({visible:true})
+    if(await choices.count()===0)
+      choices=p.getByRole('button',{name,exact:true}).filter({visible:true})
+    const count=await choices.count()
+    if(count>1)fail('shop_selector_required')
+    if(count===0)return false
+    await choices.click({timeout:4000})
+    return true
+  }
+  const confirm=p.getByRole('button',{name:/^(?:确定|确认|进入店铺|下一步|登录)$/}).filter({visible:true})
+  if(await confirm.count()===1)await confirm.click({timeout:4000})
+  else {
+    const text=p.getByText(/^(?:确定|确认|进入店铺|下一步)$/,{exact:true}).filter({visible:true})
+    if(await text.count()===1)await text.click({timeout:4000})
+  }
+  return true
+}
+
+// A restored browser may show its picker again after the first window closes.
+export async function resumePicker(page,job){
+  let selected=false
+  for(let i=0;i<12;i++){
+    if(page.isClosed())fail('window_interrupted')
+    if(!trusted(page.url()))fail('login_required')
+    const state=await inspect(page)
+    if(!state){await delay(300);continue}
+    if(!state.selector||state.challenge)return
+    if(!job.shop||!job.shopId)fail('shop_identity_unverified')
+    progress('reuse')
+    selected=await restoreChoice(page,job.shop,selected)
+    await delay(500)
+  }
+  fail('shop_selector_required')
 }
 
 // Compatibility helpers for the synthetic sign-in tests.

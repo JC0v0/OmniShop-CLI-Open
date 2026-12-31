@@ -94,3 +94,17 @@ pub(super) fn login_field(message: &str) -> Result<Zeroizing<String>> {
         std::str::from_utf8(&bytes).map_err(|_| LOCKED)?.to_owned(),
     ))
 }
+
+// Only the local hidden console handles secrets. Never accept credentials as CLI arguments.
+pub(super) fn account_password(platform: super::Platform) -> Result<(String, String)> {
+    let label = platform.label();
+    let invalid = "account_input_invalid";
+    let user = login_field(&format!("{label}登录账号（不回显，q 取消）> ")).map_err(|_| invalid)?;
+    let name = user.trim();
+    if name.eq_ignore_ascii_case("q") { return Err("cancelled"); }
+    if name.is_empty() || name.len() > 254 || name.chars().any(char::is_whitespace) {
+        return Err(invalid);
+    }
+    let pass = login_field(&format!("{label}密码（不回显）> ")).map_err(|_| invalid)?;
+    Ok((name.to_owned(), pass.to_string()))
+}

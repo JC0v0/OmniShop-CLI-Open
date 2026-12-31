@@ -1,5 +1,6 @@
 import {origin,home,login,openProfile,newPage,watch,fail} from './pdd-browser.mjs'
 import {setTimeout as delay} from 'node:timers/promises'
+import {progress} from '../shared/login-progress.mjs'
 
 async function inspect(p){
   return p.evaluate(()=>{
@@ -43,6 +44,7 @@ async function fillOnce(p,account){
   return true
 }
 export async function authenticate(job){
+  progress('opening')
   const session=await openProfile(job)
   try{return await loginPage(await newPage(session),job)}
   finally{await session.close().catch(()=>{})}
@@ -58,23 +60,26 @@ export async function loginPage(p,job){
       const url=new URL(p.url())
       if(url.origin!==origin){await delay(450);continue}
       const state=await inspect(p).catch(()=>null)
-      if(process.env.XSF_PDD_AUDIT==='1'&&state){
-        const step=state.challenge?'manual_challenge':state.selector?'select_shop':state.ready?'logged_in':'manual_login'
-        if(step!==lastStage){(await import('./pdd-audit.local.mjs')).signal(step);lastStage=step}
+      if(state){
+        const step=state.challenge?'manual_challenge':state.selector?(job.shopId?'reuse':'select_shop'):state.ready?'logged_in':'manual_login'
+        progress(step)
+        if(process.env.XSF_PDD_AUDIT==='1'&&step!==lastStage){(await import('./pdd-audit.local.mjs')).signal(step);lastStage=step}
       }
       if(!state||state.challenge){await delay(550);continue}
       if(state.invalid)fail('invalid_credentials')
       if(state.blocked)fail('rate_limited')
-      if(!url.pathname.startsWith('/login')&&state.ready){
+      if(!state.selector&&!url.pathname.startsWith('/login')&&state.ready){
         // Always use the business console's primary identity, never the account input.
         if(url.pathname!==home||!w.owner())await w.goto(home)
         const before=await w.guard(home,12000)
         await w.settle()
         return before
       }
-      if(state.selector&&job.shop&&!selected){
+      if(state.selector&&job.shopId&&job.shop&&!selected){
         const choices=p.getByText(job.shop,{exact:true}).filter({visible:true})
-        if(await choices.count()===1){
+        const count=await choices.count()
+        if(count>1)fail('wrong_shop')
+        if(count===1){
           selected=true
           await choices.click({timeout:3500})
         }

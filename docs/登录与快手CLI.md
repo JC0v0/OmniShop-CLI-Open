@@ -1,12 +1,14 @@
 # 平台登录与查询
 
+在交互终端运行 `omnishop account add` 添加店铺，运行 `omnishop account manage` 管理原有登录。详见[账号管理](../README.md#账号管理)。菜单显示本机状态，复验和重登需要本人选择。业务查询不会代为登录。
+
 ## 独立 HTTP 查询
 
 浏览器仅用于登录、选店或复验。业务入口从本机加密库读取对应店铺的会话，独立请求接口。已移除页面采集和页面比较模式。
 
 ### 快手小店登录与查询
 
-运行 `.\omnishop.exe account login --platform kuaishou`，多店时可加 `--shop "完整店名"`。首次登录、选店和验证由用户在官方窗口完成。
+运行 `.\omnishop.exe account login --platform kuaishou`，在终端输入账号和密码。首次选店和安全验证在官方窗口完成，恢复登录时按已绑定身份核对。
 
 ```powershell
 .\omnishop.exe kuaishou list
@@ -52,7 +54,7 @@
 
 ## 抖店与罗盘
 
-在项目根目录运行 `.\omnishop.exe account login --platform douyin`。多店时可加 `--shop "完整店名"`。在终端输入邮箱和密码或手机号，输入时不回显。按官网提示处理短信或安全验证，选店后由程序核对身份。首次登录前请阅读平台协议。
+在项目根目录运行 `.\omnishop.exe account login --platform douyin`。无需提前输入店名。在终端输入邮箱和密码或手机号，输入时不回显。按官网提示处理短信或安全验证，选店后由程序核对身份。首次登录前请阅读平台协议。
 
 工作台与罗盘独立保存会话。工作台登录后，在本人同意罗盘协议并授权使用已保存账号时，运行 `auth compass-login --binding 绑定编号 --confirm` 登录罗盘。复验见[罗盘 CLI](罗盘CLI.md)。
 
@@ -74,7 +76,7 @@
 
 复验只验证已有会话。重登时如需短信或验证码，由本人处理。移除操作只删除本机绑定。
 
-`auth add-shop --binding 编号 --next` 使用该编号对应的账号登录，尝试选择一家未保存且可用的店铺。仅在允许任选另一家店时使用。选店后重新打开独立档案核对店名，验证成功后另存，不替换原记录。页面结构无法识别时可能需要手动选择，验证码仍需本人处理。该命令只在本机添加现有店铺。
+复用抖店账号添加另一家店时，运行 `account manage --platform douyin`，选择原账号的店铺记录，再选 3。旧命令中的 `--next` 仍可使用，选店改由本人在官网完成。核验成功后另存新绑定，原记录不变。
 
 账号、邮箱密码和适用于抖店后台的会话 Cookie 存于 `data/douyin-user-v1/store/accounts.db`。SQLCipher 用随机密钥加密，`sealed.key` 由当前 Windows 用户的 DPAPI 保护。无需另设口令。同一 Windows 用户下的程序可能访问这些数据，请勿与别人共用 Windows 账号。目录丢失或更换系统账号后可能需要重新登录。旧手动库 `auth223-v1` 不参与此流程。
 

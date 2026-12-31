@@ -1,5 +1,5 @@
 import {chromium} from 'playwright-core'
-import {execute,prepare,confirmPolicy,chooseShop,unpack,nextShop} from '../packages/douyin/worker.mjs'
+import {execute,prepare,confirmPolicy,chooseShop,unpack} from '../packages/douyin/worker.mjs'
 import assert from 'node:assert/strict'
 const site='https://fxg.jinritemai.com'
 const login=site+'/login/common'
@@ -78,13 +78,14 @@ try {
     assert.equal(await chooseShop(p,'二号店'),true)
     assert.equal(await p.title(),'二号店')
     await p.evaluate(()=>document.querySelector('.shopItem:last-child').remove())
-    assert.equal(await chooseShop(p,''),true)
+    assert.equal(await chooseShop(p,''),false)
+    assert.equal(await p.title(),'二号店')
+    assert.equal(await chooseShop(p,'一号店'),true)
     assert.equal(await p.title(),'一号店')
     await p.evaluate(()=>{document.querySelector('.shopList').innerHTML='<div style="cursor:pointer">原先旗舰店</div><div style="cursor:pointer" aria-disabled="true">暂停旗舰店</div><div style="cursor:pointer">新增旗舰店</div>'})
-    assert.equal(await nextShop(p,['原先旗舰店']),'新增旗舰店')
-    assert.equal(await nextShop(p,['原先旗舰店','新增旗舰店']),'')
-    console.log('PASS same account skips existing and disabled shops')
-    console.log('PASS exact shop, sole shop, reject ambiguous/missing shops, current header')
+    assert.equal(await chooseShop(p,''),false)
+    assert.equal(await chooseShop(p,'暂停旗舰店'),false)
+    console.log('PASS first login waits even for a sole shop, restore matches the saved shop only')
     console.log('PASS expired, shop mismatch, closed window, wrong origin')
   }
 } finally {await browser.close()}

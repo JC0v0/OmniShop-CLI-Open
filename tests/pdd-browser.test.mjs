@@ -36,14 +36,21 @@ async function fixture(mode){
   return {p,calls}
 }
 try{
-  for(const mode of ['login','slider']){
+  for(const mode of ['first','login','slider']){
     const {p,calls}=await fixture(mode)
-    const auth=loginPage(p,{credentials:{user,password},shop,timeout:mode==='slider'?3:10})
+    const auth=loginPage(p,{credentials:{user,password},...(mode==='first'?{}:{shop,shopId}),timeout:mode==='slider'?3:15})
     if(mode==='slider'){
       await assert.rejects(auth,/login_timeout/)
       assert.equal(await p.locator('#usernameId').inputValue(),'')
       assert.equal(calls.filter(x=>x===owner).length,0)
     }else{
+      if(mode==='first'){
+        await p.locator('#demo').waitFor({timeout:8000})
+        await p.waitForTimeout(850)
+        assert.equal(new URL(p.url()).pathname,login)
+        assert.equal(calls.filter(x=>x===owner).length,0)
+        await p.locator('#demo').click()
+      }
       assert.deepEqual(await auth,{id:shopId,name:shop})
     }
     await p.close()

@@ -4,6 +4,7 @@ import { appendFileSync, writeFileSync } from 'node:fs'
 import { gzipSync,gunzipSync } from 'node:zlib'
 import { chromium } from 'playwright-core'
 import { setTimeout as sleep } from 'node:timers/promises'
+import {progress} from '../shared/login-progress.mjs'
 const site = 'https://fxg.jinritemai.com'
 const loginURL = site + '/login/common'
 const home = site + '/ffa/mshop/homepage/index'
@@ -139,6 +140,7 @@ async function pickNamedShop(page,expected) {
       return meta
     },{site,expected}).catch(()=>null)
     if(!info)continue
+    progress(expected?'reuse':'select_shop')
     note('chooser '+(info.dialog?'dialog':'page')+' matches='+info.matches+' '+(info.login?'login':'other')+(info.blocked?' blocked':''))
     if(info.action) {
       const target=frame.locator('[data-xsf-shop-choice=exact]')
@@ -151,6 +153,7 @@ async function pickNamedShop(page,expected) {
   return false
 }
 export async function chooseShop(page,expected) {
+  if (!expected) return false
   if (!page.url().startsWith(site+'/')) return false
   return page.evaluate(({site,expected})=>{
     if(location.origin!==site || !/^\/(login|ffa|shop)(\/|$)/.test(location.pathname))return false
@@ -181,9 +184,9 @@ export async function chooseShop(page,expected) {
       const lists=[...root.querySelectorAll(listSelector)].filter(visible)
       if(lists.length===1)items=[...lists[0].children].filter(el=>visible(el)&&text(el))
     }
-    const match=items.filter(el=>expected ? text(el).split('\n').map(s=>s.trim()).includes(expected) ||
-      [...el.querySelectorAll('[title],span,div,strong')].some(n=>visible(n) && (text(n)===expected || n.title===expected)) : true)
-    if(match.length!==1 || (!expected && /下一页|加载更多|共\s*([2-9]|\d{2,})\s*家/.test(text(root))))return false
+    const match=items.filter(el=>text(el).split('\n').map(s=>s.trim()).includes(expected) ||
+      [...el.querySelectorAll('[title],span,div,strong')].some(n=>visible(n) && (text(n)===expected || n.title===expected)))
+    if(match.length!==1)return false
     const item=match[0]
     if(/已关闭|已停业|暂无权限|不可登录|已冻结|已禁用|已注销|创建店铺|立即入驻/.test(text(item)) || item.closest('[aria-disabled=true],[disabled]'))return false
     const buttons=[...item.querySelectorAll('button,a,[role=button]')].filter(visible)
@@ -201,7 +204,7 @@ export async function identify(page) {
     const visible = e=>e.getClientRects().length && getComputedStyle(e).visibility!=='hidden'
     if ([...document.querySelectorAll('input[type=password],iframe[src*="captcha"],iframe[src*="verifycenter"],[role=alertdialog]')].some(visible)) return null
     const body = document.body?.innerText || ''
-    if (/请完成安全验证|请完成下列验证|请选择登录店铺|请重新登录/.test(body)) return null
+    if (/请完成安全验证|请完成下列验证|请选择.{0,10}店铺|选择登录店铺|请重新登录/.test(body)) return null
     const heads = [...document.querySelectorAll('header,[role=banner],[data-testid=header],[class*=Header_],[class*=header_],[class*=topHeader],[class*=top-header],[class*=nav-header],[class*=nav-menu_newNavBar]')]
       .filter(e=>visible(e) && e.getBoundingClientRect().top<152 && e.innerText.length<2000)
     if (!heads.length || !/电商罗盘|客服工作台|店铺管理|订单管理|商品管理/.test(body)) return null
@@ -221,37 +224,8 @@ export async function identify(page) {
     return shop ? {shop,account} : null
   },site)
 }
-// Consider only the official shop picker. A shop type badge is not a name.
-export async function nextShop(page, excluded) {
-  for (const frame of page.frames()) {
-    if(!frame.url().startsWith(site+'/'))continue
-    const choice=await frame.evaluate(({site,excluded})=>{
-      if(location.origin!==site || !location.pathname.startsWith('/login'))return ''
-      const shown=e=>e.getClientRects().length && getComputedStyle(e).visibility!=='hidden'
-      if(!/请选择.{0,10}店铺|选择店铺|选择登录店铺/.test(document.body?.innerText||''))return ''
-      const skip=new Set(excluded.map(n=>n.trim()))
-      const options=[]
-      for(const el of document.querySelectorAll('div,span,li,p,h3,h4,strong,a,label')){
-        if(!shown(el)||el.childElementCount)continue
-        const n=(el.title||el.innerText||'').trim()
-        if(n.length<4 || n.length>128 || skip.has(n) || /[\r\n]|请选|进入店铺|切换店铺|新建店铺|创建店铺|店铺管理/.test(n))continue
-        if(!/(?:旗舰店|专卖店|专营店|官方店|百货店|小店|生活馆|商行|有限公司|店)$/.test(n) && !/shop.?name|store.?name/i.test(el.className))continue
-        let enabled=false,blocked=false
-        for(let node=el,i=0;node&&node!==document.body&&i<6;node=node.parentElement,i++){
-          const row=node.innerText||''
-          if(/请选择.{0,10}店铺/.test(row)||row.length>220)break
-          if(node.matches('[disabled],[aria-disabled=true]')||/禁用|停业|关闭|冻结|注销|已过期|暂无权限|不可登录|不可用|已退出|已退店|已关店/.test(row)){blocked=true;break}
-          if(node.matches('button,a,[role=button],[role=option]') || getComputedStyle(node).cursor==='pointer')enabled=true
-        }
-        if(enabled&&!blocked)options.push(n)
-      }
-      return options.find(name=>options.filter(x=>x===name).length===1)||''
-    },{site,excluded}).catch(()=>'')
-    if(choice)return choice
-  }
-  return ''
-}
-
+// A new binding always waits for the person, including a one-row picker.
+// Restoration can only select the name supplied by a verified binding.
 async function waitForShop(ctx, end, auto, restoring, expected='',exclude=null) {
   let last, since, sawBackend=false
   let selected=false,policy=false,backendSince,awaySince
@@ -267,12 +241,9 @@ async function waitForShop(ctx, end, auto, restoring, expected='',exclude=null) 
       if (auto && p.url().startsWith(loginURL)) {
         if (await submitOnce(p).catch(()=>true)) auto=false
       }
-      if(exclude && !expected){
-        expected=await nextShop(p,exclude)
-        if(expected)note('new shop candidate')
-      }
-      if (!selected && (!exclude || expected)){
-        selected=await pickNamedShop(p,expected).catch(()=>false) || await chooseShop(p,expected).catch(()=>false)
+      if (!selected) {
+        selected=await pickNamedShop(p,expected).catch(()=>false)
+        if(!selected && expected)selected=await chooseShop(p,expected).catch(()=>false)
         if(selected)note('selected '+(restoring?'restore':'login'))
       }
       if (p.url().startsWith(site+'/ffa/')) {sawBackend=true; auto=false}
@@ -319,11 +290,13 @@ export async function execute(browser, req, makeContext=opts=>browser.newContext
     return {cookies,origins:reporting?[]:origins}
   }
   if (!req.cookies) {
+    progress('opening')
     const ctx=await open({cookies:[],origins:[]})
     try {
       const page=ctx.pages()[0]??await ctx.newPage()
       await page.goto(loginURL,{waitUntil:'domcontentloaded',timeout:25000}).catch(()=>fail('network'))
       const auto=await prepare(page,req.user,req.password).catch(e=>fail(e.message==='invalid'?'invalid':'form'))
+      progress('manual_login')
       req.user=req.password=''
       first=await waitForShop(ctx,end,auto,false,req.shop,req.exclude)
       cookies=await snapshot(ctx)
@@ -333,6 +306,7 @@ export async function execute(browser, req, makeContext=opts=>browser.newContext
   if (!cookies.cookies.length) fail('expired')
   // Prove the saved state works without a password or the first tab.
   note('restore started')
+  progress('restore')
   const fresh=await open(cookies)
   try {
     const page=fresh.pages()[0]??await fresh.newPage()

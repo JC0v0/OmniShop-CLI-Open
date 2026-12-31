@@ -17,7 +17,7 @@
 
 ## 平台与功能
 
-四个平台共六个业务入口。登录时用 `account login --platform` 后面的平台名，查数据时用业务命令。点击模块名称可查看参数和指标口径。
+四个平台共六个业务入口。首次运行 `account add` 可以按数字选择平台。指定 `--platform` 时使用表中的登录平台名。点击模块名称可查看参数和指标口径。
 
 | 模块与文档 | 登录平台 | 业务命令 | 查询范围 |
 | --- | --- | --- | --- |
@@ -116,73 +116,77 @@ bash scripts/dev.sh --setup
 
 ## 第一次查询
 
-**账号保护方式**
+以抖店为例，先添加账号，再查昨天的下单总量和售后申请。**登录前不用知道店名。** 下方的“示例旗舰店”只在查询时使用，请换成绑定成功后显示的完整名称。
 
-- Windows 沿用当前用户的 DPAPI 保护密钥。
-- macOS 和 Linux 首次为每个平台建库时，需在本机终端设置 16 至 512 字节的独立口令。请给各平台的本地库设置同一个口令，方便一次命令读取多个平台。请勿使用店铺登录密码。程序不会保存本地库口令，遗失后无法恢复。
-- 跨系统使用请重新登录，避免复制原系统的密钥和浏览器档案。
+### 1. 添加店铺
 
-以下示例默认用 PowerShell。macOS 和 Linux 使用 `./omnishop`，命令名和参数相同，下面是抖店示例。
+| 终端 | 打开添加向导 | 直接添加抖店 |
+| --- | --- | --- |
+| Windows PowerShell | `.\omnishop.exe account add` | `.\omnishop.exe account add --platform douyin` |
+| macOS / Linux | `./omnishop account add` | `./omnishop account add --platform douyin` |
 
-~~~bash
-shop='示例旗舰店'
-./omnishop account login --platform douyin --shop "$shop"
-./omnishop account status --platform douyin
-./omnishop douyin get "orders.daily,aftersales.daily" --shop "$shop"
-~~~
+1. 在向导里按数字选平台，或输入中文平台名。指定了 `--platform` 就会跳过这一步。
+2. 按提示输入账号和密码，输入时不回显。抖店也支持手机号和短信登录。请在官网窗口完成平台要求的扫码、短信或安全验证。
+3. **首次绑定由你选店。** 只要官网显示选择页面，即使只列出一家，也请亲自选择并确认。旺店通选择企业。平台直接进入后台时，无需再操作。
+4. 等终端显示店铺或企业名称和核验结果。部分平台会自动关闭并重开登录窗口，核对身份后才保存。日常查询复用这份绑定，无需再次选店。
 
-以**查询一家抖店昨天的下单总量和售后申请**为例，日期按北京时间计算。将示例店名换成后台显示的完整名称，在同一终端中依次执行。
+> [!NOTE]
+> Windows 使用当前用户的 DPAPI 保护密钥。macOS 和 Linux 首次为每个平台建库时，另需设置 16 至 512 字节的本地库口令。要用一条命令读取多个平台，各库需使用同一个独立口令。请勿使用平台登录密码。程序不会保存本地库口令，遗失后无法恢复。换系统请重新绑定。
 
-**第一步，登录并选店。** 按终端提示输入邮箱或手机号，输入时不回显。验证码等操作请在平台官方窗口完成。
+### 2. 确认绑定并查询
 
-~~~powershell
-$shop = '示例旗舰店'
-.\omnishop.exe account login --platform douyin --shop $shop
-~~~
-
-**第二步，确认绑定。** 在 `data.accounts` 中核对店名 `shop`、绑定编号 `binding` 和上次记录的会话状态 `httpHealth`。
+**Windows PowerShell**
 
 ~~~powershell
 .\omnishop.exe account status --platform douyin
+.\omnishop.exe douyin get "orders.daily,aftersales.daily" --shop "示例旗舰店"
 ~~~
 
-**第三步，查询数据。** 多个查询项用逗号分隔，整组放在引号里。
+**macOS 和 Linux**
 
-~~~powershell
-.\omnishop.exe douyin get "orders.daily,aftersales.daily" --shop $shop
+~~~bash
+./omnishop account status --platform douyin
+./omnishop douyin get "orders.daily,aftersales.daily" --shop "示例旗舰店"
 ~~~
 
-如果有同名店铺，把 `--shop $shop` 换成 `--binding $id`，其中 `$id` 是上一步查到的绑定编号。
+在 `data.accounts` 中核对店名 `shop`、绑定编号 `binding` 和上次记录的会话状态 `httpHealth`。遇到同名店铺，请用 `--binding` 和完整编号代替 `--shop`。多个查询项用逗号分隔，整组放在引号里。日报按北京时间计算。
 
 ## 账号管理
 
-其他平台按需选择一条登录命令。拼多多和旺店通登录时用完整平台名，查询时分别用 `pdd` 和 `wdt`。
+**新增用 `account add`，已有绑定用 `account manage`。** 以下示例使用 PowerShell，macOS 和 Linux 将 `.\omnishop.exe` 换成 `./omnishop` 即可。
 
 ~~~powershell
-.\omnishop.exe account login --platform pinduoduo
-.\omnishop.exe account login --platform kuaishou
-.\omnishop.exe account login --platform wangdiantong
+.\omnishop.exe account manage
 ~~~
 
-`account list` 和 `account status` 只显示本地记录。要确认平台是否仍认可当前身份，请用 `account check`。本机核验默认有效期为 24 小时，普通查询不会续期，平台也可能提前使会话失效。
+按平台和序号选择已有记录，可通过脱敏账号和 `#` 后的短标记区分同名绑定。菜单中按 `b` 返回，按 `q` 退出。
 
-~~~powershell
-# 从列表中找到目标店铺的 binding
-.\omnishop.exe account list
-$id = '替换为绑定编号'
+| 想做什么 | 如何操作 |
+| --- | --- |
+| 确认原会话还可用 | 选 1 复验，只核对身份。抖店会同时检查已授权的罗盘。 |
+| 原会话失效 | 选 2 重登。程序按已绑定的店铺或企业恢复，身份不一致时停止，不覆盖原绑定。平台仍可能要求本人验证。 |
+| 同一抖店账号再加一家店 | 选原店，再选 3。到官网手动选择新店，核验成功后另存绑定。 |
+| 为拼多多旧登记建立独立登录 | 选择标有“旧登记”的店，再选 2。原登记保留。 |
+| 查看本机状态 | `account list` 和 `account status` 只读本机记录。默认核验有效期为 24 小时，普通查询不续期。 |
 
-# 以抖店为例，只复验身份
-.\omnishop.exe account check --platform douyin --binding $id
-~~~
-
-如果复验提示登录失效，再执行 `.\omnishop.exe account relogin --platform douyin --binding $id`。其他平台请替换 `douyin`。详见[账号与会话管理](docs/账号与会话改造待办.md)。
+旺店通按企业保存核验后的会话，不保存密码。飞鸽复用抖店登录，电商罗盘需[单独授权](#电商罗盘)。其他会话规则见[账号与会话管理](docs/账号与会话改造待办.md)。
 
 <details>
-<summary><strong>添加另一家抖店或移除本机绑定</strong></summary>
+<summary><strong>直接调用、脚本输出和移除绑定</strong></summary>
 
-同一账号管理多家抖店时，可用 `.\omnishop.exe account add-shop --platform douyin --binding $id --next` 选择下一家未绑定的店铺。完成后用 `account list` 核对新增记录。
+~~~powershell
+# 选择需要的命令单独运行
+.\omnishop.exe account login --platform pdd
+.\omnishop.exe account check --platform 拼多多 --shop "示例旗舰店"
+.\omnishop.exe account relogin --platform ks --shop "示例小店"
+.\omnishop.exe account list
+~~~
 
-如需移除绑定，请先核对编号，再单独执行 `.\omnishop.exe account remove --platform douyin --binding $id --confirm`。此操作仅删除本机绑定，不会注销平台账号。
+平台也可写 `douyin`、`pinduoduo`、`kuaishou`、`wangdiantong`，或简写 `pdd`、`ks`、`wdt`。直接登录时，旧命令里的 `--shop` 仅用于核对最终身份。抖店旧参数 `--next` 仍可使用，选店改由本人完成。
+
+`account add` 和 `account manage` 需要交互终端。直接调用 `account login --platform …`、`account check` 或 `account relogin` 时，标准输出仍为 JSON，`--quiet` 可关闭进度提示。平台要求的人工操作仍需本人完成。不要把密码、验证码或会话内容写入命令参数。
+
+移除前请用 `account list` 核对完整绑定编号，短标记不能代替它。确认后单独运行 `.\omnishop.exe account remove --platform douyin --binding 完整绑定编号 --confirm`，只删除本机绑定，不注销平台账号。
 
 </details>
 
@@ -221,7 +225,7 @@ $id = '替换为抖店绑定编号'
 
 ### 拼多多
 
-`pdd list` 无需登录即可查看本地清单。执行 `pdd get` 前，请先用 `account login --platform pinduoduo` 登录并核验店铺。
+`pdd list` 无需登录即可查看本地清单。执行 `pdd get` 前，请先用 `account add --platform pdd` 登录并在官网选店。
 
 ~~~powershell
 # 列出客服相关查询项
@@ -321,7 +325,7 @@ Windows 根目录已有 `omnishop.exe` 和 `data/` 时，先关闭 CLI，备份 
 | `Missing SQLCipher` | 重新运行[对应系统的安装命令](#构建并检查安装)，或按[离线说明](native/README.md)准备动态库。 |
 | `SQLCipher upgrade required` | 关闭 CLI，运行 `pwsh -File .\scripts\dev.ps1 -Setup` 升级旧驱动。 |
 | `SQLCipher verification failed` | 核对[动态库的 SHA-256](native/SHA256SUMS)。如果原文件不匹配，将它移出 `native/` 备份后重新安装。 |
-| `session_ttl_expired` 或 `login_required` | 用 `account check` 复验对应绑定，必要时使用 `account relogin`。 |
+| `session_ttl_expired` 或 `login_required` | 进入 `account manage` 选择原绑定，先复验，必要时重新登录。 |
 | `verification_required` | 停止查询，手动完成平台验证。快手使用 `account relogin --platform kuaishou --binding 绑定编号`。 |
 | `wrong_shop` 或 `identity_mismatch` | 检查店名和绑定编号，重新确认登录的店铺或企业，丢弃不匹配的结果。 |
 | `anti_content_unavailable` 或 `compass_sdk_unavailable` | 检查[平台 SDK](#平台-sdk) 文件是否齐全、路径是否正确。若使用旧版源码，请更新后重试。 |

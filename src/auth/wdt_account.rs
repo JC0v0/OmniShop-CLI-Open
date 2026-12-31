@@ -106,22 +106,43 @@ fn store(v: &Vault, key: Option<&str>, s: &Session, login: bool) -> Result<Value
 }
 
 pub(super) fn login(key: Option<&str>, timeout: u64, expected: Option<&str>) -> Result<Value> {
+    // ERP persists the verified session, never the login password.
+    let (user, password) = if key.is_none() && std::io::IsTerminal::is_terminal(&std::io::stdin()) {
+        console::account_password(Platform::Wangdiantong)?
+    } else {
+        (String::new(), String::new())
+    };
+    let (user, password) = (Zeroizing::new(user), Zeroizing::new(password));
     let v = user_vault::open(root()?, key.is_none())?;
     let _guard = key.map(|k| lifecycle::lock(&v, k)).transpose()?;
-    if let Some(k) = key {
-        read(&v, k)?;
-    }
+    let prior = key.map(|k| read(&v, k)).transpose()?;
     let profile = tempfile::Builder::new()
         .prefix("login-")
         .tempdir_in(&v.0)
         .map_err(|_| IO)?;
+    #[derive(Serialize)]
+    struct Login<'a> {
+        profile: &'a Path,
+        timeout: u64,
+        user: &'a str,
+        password: &'a str,
+        tenant: Option<&'a str>,
+        name: Option<&'a str>,
+    }
     let bytes = douyin::invoke_bounded(
-        json!({"profile":profile.path(),"timeout":timeout}),
+        Login {
+            profile:profile.path(), timeout, user:&user, password:&password,
+            tenant:prior.as_ref().map(|s|s.tenant.as_str()),
+            name:prior.as_ref().map(|s|s.name.as_str()),
+        },
         worker!("wangdiantong", "wdt-login.mjs"),
         256 * 1024,
     )?;
     let mut reply: Value = serde_json::from_slice(&bytes).map_err(|_| "wdt_login_failed")?;
     if reply["ok"] != true {
+        if reply["reason"]=="browser" {return Err("wdt_browser");}
+        if reply["reason"]=="window_interrupted" {return Err("login_interrupted");}
+        if reply["reason"]=="tenant_ambiguous" {return Err("shop_selector_required");}
         return Err("login_timeout");
     }
     let cookie = match reply["cookie"].take() {

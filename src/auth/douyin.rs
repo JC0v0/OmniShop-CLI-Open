@@ -173,6 +173,11 @@ pub(super) fn invoke_bounded(req: impl Serialize, script: (&'static str, &'stati
     }
     let missing = "login_runtime_missing";
     let mut cmd = Child::new(if cfg!(windows) { "node.exe" } else { "node" });
+    if onboarding::progress_enabled() {
+        cmd.env("OMNISHOP_LOGIN_PROGRESS","1");
+    } else {
+        cmd.env_remove("OMNISHOP_LOGIN_PROGRESS");
+    }
     #[cfg(windows)]
     cmd.creation_flags(0x08000000);
     cmd.current_dir(&runtime)
@@ -183,8 +188,9 @@ pub(super) fn invoke_bounded(req: impl Serialize, script: (&'static str, &'stati
         .env_remove("PWDEBUG")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null());
+        .stderr(if onboarding::progress_enabled() {Stdio::piped()} else {Stdio::null()});
     let mut child = cmd.spawn().map_err(|_| missing)?;
+    let progress=child.stderr.take().map(|pipe| std::thread::spawn(move || onboarding::relay(pipe)));
     let data = Zeroizing::new(serde_json::to_vec(&req).map_err(|_| IO)?);
     let mut bytes = Zeroizing::new(Vec::new());
     let result = (|| {
@@ -210,6 +216,7 @@ pub(super) fn invoke_bounded(req: impl Serialize, script: (&'static str, &'stati
         let _ = child.kill();
     }
     let exit = child.wait().map_err(|_| IO)?;
+    if let Some(reader)=progress { let _=reader.join(); }
     result?;
     if !exit.success() {
         return Err("login_interrupted");
@@ -219,6 +226,7 @@ pub(super) fn invoke_bounded(req: impl Serialize, script: (&'static str, &'stati
 
 // No reports during a login or explicit recheck. Commit only a verified shop ID.
 fn identity(s:&Session,compass:bool)->Result<String>{
+    if onboarding::progress_enabled(){eprintln!("  · 正在通过独立 HTTP 核对店铺身份。");}
     let source=if compass{worker!("compass", "compass.mjs")}else{worker!("douyin", "workbench-entry.mjs")};
     #[derive(Serialize)]
     #[serde(rename_all="camelCase")]
@@ -457,34 +465,32 @@ fn read_client(input: impl Read) -> Result<Credentials> {
     if creds.shop.chars().count() > 128 || creds.shop.chars().any(char::is_control) {
         return Err(INPUT);
     }
-    if creds.password.len() > 512
-        || creds.password.chars().any(char::is_control)
-        || creds.user.len() > 254
-        || creds
-            .user
-            .chars()
-            .any(|c| c.is_control() || c.is_whitespace())
-    {
+    if creds.password.len() > 512 || creds.password.chars().any(char::is_control) {
         return Err(INPUT);
     }
-    if let Some((name, domain)) = creds.user.split_once('@') {
+    validate_username(&creds.user)?;
+    let needs_password = creds.user.contains('@');
+    if needs_password != !creds.password.is_empty() { return Err(INPUT); }
+    Ok(creds)
+}
+fn validate_username(user:&str)->Result<()>{
+    if user.len()>254 || user.chars().any(|c|c.is_control() || c.is_whitespace()) {return Err(INPUT)}
+    if let Some((name, domain)) = user.split_once('@') {
         if name.is_empty()
             || domain.contains('@')
             || domain.starts_with('.')
             || domain.ends_with('.')
             || !domain.contains('.')
-            || creds.password.is_empty()
         {
             return Err(INPUT);
         }
-    } else if creds.user.len() != 11
-        || !creds.user.starts_with('1')
-        || !creds.user.bytes().all(|x| x.is_ascii_digit())
-        || !creds.password.is_empty()
+    } else if user.len() != 11
+        || !user.starts_with('1')
+        || !user.bytes().all(|x| x.is_ascii_digit())
     {
         return Err(INPUT);
     }
-    Ok(creds)
+    Ok(())
 }
 fn client_credentials() -> Result<Credentials> {
     let input = std::io::stdin();
@@ -538,25 +544,33 @@ pub(super) fn login(
     let credentials = if client {
         client_credentials()?
     } else {
-        let username = console::login_field("输入抖店邮箱或手机号码（输入不显示，回车继续）: ")?;
-        let user = username.trim().to_owned();
-        let password = if user.contains('@') {
-            console::login_field("输入抖店密码（输入不显示）: ")?.to_string()
-        } else {
-            String::new()
-        };
-        Credentials {
-            user,
-            password,
-            shop: target_shop.unwrap_or_default().to_owned(),
-        }
+        prompt_login(target_shop)?
     };
-    let Credentials {
-        user,
-        password,
-        shop,
-    } = &credentials;
-    create_session(v, user, password, shop, timeout, persist, None)
+    create_session(v, &credentials.user, &credentials.password, &credentials.shop, timeout, persist, None)
+}
+
+fn prompt_login(target_shop: Option<&str>) -> Result<Credentials> {
+    let user = loop {
+        let username = console::login_field("抖店邮箱或 11 位手机号（不回显，q 取消）> ")?;
+        let name = username.trim();
+        if name.eq_ignore_ascii_case("q") { return Err("cancelled"); }
+        if validate_username(name).is_ok() { break name.to_owned(); }
+        if !onboarding::progress_enabled() { return Err(INPUT); }
+        eprintln!("  账号格式有误。请重新输入完整邮箱或 11 位手机号。");
+    };
+    let password = if user.contains('@') {
+        console::login_field("抖店邮箱登录密码（不回显）> ")?.to_string()
+    } else {
+        String::new()
+    };
+    Ok(Credentials { user, password, shop: target_shop.unwrap_or_default().to_owned() })
+}
+
+pub(super) fn add_account(root:PathBuf, shop:Option<&str>) -> Result<Value> {
+    // Cancelling the prompt must not leave an empty account directory.
+    let credentials=prompt_login(shop)?;
+    let v=user_vault::open(root,true)?;
+    create_session(&v,&credentials.user,&credentials.password,&credentials.shop,600,true,None)
 }
 
 fn stored_shops(v:&Vault,user:&str)->Result<Vec<String>>{
@@ -571,12 +585,16 @@ fn stored_shops(v:&Vault,user:&str)->Result<Vec<String>>{
     Ok(shops)
 }
 pub(super) fn add_shop(v: &Vault, source: &str) -> Result<Value> {
+    add_target(v,source,None)
+}
+pub(super) fn add_target(v: &Vault, source: &str, shop: Option<&str>) -> Result<Value> {
     let old = read(v, source)?.ok_or(MISSING)?;
     if old.user.is_empty() || known_profile(v, &old)?.is_none() {
         return Err(MISSING);
     }
     let excluded = stored_shops(v,&old.user)?;
-    create_session(v, &old.user, &old.password, "", 600, true, Some(&excluded))
+    if shop.is_some_and(|name| excluded.iter().any(|s|s==name)) {return Err("shop_exists")}
+    create_session(v, &old.user, &old.password, shop.unwrap_or_default(), 600, true, Some(&excluded))
 }
 
 fn create_session(
@@ -588,16 +606,22 @@ fn create_session(
     persist: bool,
     exclude: Option<&[String]>,
 ) -> Result<Value> {
+    if persist && exclude.is_none() && !shop.is_empty()
+        && stored_shops(v,user)?.iter().any(|s|s==shop) {
+        return Err("shop_exists");
+    }
     let dir = stage(v)?;
     let mut s = run(Request {
         exclude,
         profile: dir.path(),
-        shop,
+        // A supplied name is a post-login guard, never a first-login selection.
+        shop: "",
         user,
         password,
         cookies: "",
         timeout,
     })?;
+    if !shop.is_empty() && s.shop!=shop { return Err(WRONG); }
     if !persist {
         return Ok(
             json!({"session":false,"saved":false,"browser":"session_checked","http":"not_connected"}),

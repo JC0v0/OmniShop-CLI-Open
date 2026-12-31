@@ -2,7 +2,7 @@
 
 ## 账号授权
 
-运行 `account login --platform wangdiantong` 或 `wdt login`。在官网选择企业后，程序会通过独立 HTTP 核对企业身份。每个企业保存一个绑定，同一家企业更新会话请用 `account relogin`。复验只核对企业身份。
+运行 `account login --platform wangdiantong` 或 `wdt login`。首次在终端输入账号和密码，在官网选择企业后，程序会通过独立 HTTP 核对企业身份。后续复用企业会话，无需再次选企业。旺店通只保存会话，不保存账号密码。每个企业保存一个绑定，同一家企业更新会话请用 `account relogin`。复验只核对企业身份。
 
 ```powershell
 .\omnishop.exe account login --platform wangdiantong

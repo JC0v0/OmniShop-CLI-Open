@@ -9,6 +9,7 @@ macro_rules! worker {
 mod cipher;
 mod lifecycle;
 mod accounts;
+mod onboarding;
 mod wdt_account;
 mod console;
 mod compass;
@@ -47,7 +48,7 @@ pub fn execute(cli: &Cli) -> Result<Value> {
     }
     if let Command::Account(command) = &cli.command {
         if cli.unlock{return Err("invalid_arguments")}
-        return accounts::execute(command,key)
+        return onboarding::run(command,key,cli.quiet)
     }
     if let Command::Kuaishou(command) = &cli.command {
         if cli.unlock { return Err("invalid_arguments"); }

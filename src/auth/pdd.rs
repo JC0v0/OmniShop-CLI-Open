@@ -493,11 +493,11 @@ pub(super) fn login(
     timeout: u64,
     key: Option<&str>,
 ) -> Result<Value> {
-    let v = user_vault::open(vault_root()?, key.is_none())?;
-    let _binding=key.map(|k|lifecycle::lock(&v,k)).transpose()?;
-    let old = key.map(|id| read(&v, id)).transpose()?;
     let input = if client {
         form_from_pipe()?
+    } else if key.is_none() && std::io::IsTerminal::is_terminal(&std::io::stdin()) {
+        let (user,password) = console::account_password(Platform::Pinduoduo)?;
+        Form { shop: name.unwrap_or_default().to_owned(), user, password }
     } else {
         Form {
             shop: name.unwrap_or_default().to_owned(),
@@ -505,6 +505,9 @@ pub(super) fn login(
             password: String::new(),
         }
     };
+    let v = user_vault::open(vault_root()?, key.is_none())?;
+    let _binding=key.map(|k|lifecycle::lock(&v,k)).transpose()?;
+    let old = key.map(|id| read(&v, id)).transpose()?;
     let form = old.as_ref().map(|r| &r.form).unwrap_or(&input);
     let expect = old
         .as_ref()
@@ -530,7 +533,8 @@ pub(super) fn login(
     let mut result = invoke(Job {
         action: "login",
         profile: dir.path(),
-        shop: expect,
+        // Only a verified, stored binding can drive automatic selection.
+        shop: old.as_ref().map(|r| r.shop.as_str()),
         shop_id: mall,
         credentials: form,
         timeout,

@@ -2,7 +2,7 @@
 use super::*;
 use crate::args::{AccountCommand, CompassCommand, KuaishouCommand as K, PddCommand as P};
 
-fn local(platform: Platform) -> Result<Value> {
+pub(super) fn local(platform: Platform) -> Result<Value> {
     match platform {
         Platform::Douyin => compass::execute(&CompassCommand::Shops, None, true),
         Platform::Pinduoduo => pdd::execute(&P::Shops, None),
@@ -18,7 +18,12 @@ pub(super) fn execute(cmd: &AccountCommand, key: Option<&str>) -> Result<Value> 
                 return Err("invalid_arguments");
             }
             let mut rows = vec![];
-            for p in [Platform::Douyin, Platform::Pinduoduo, Platform::Kuaishou, Platform::Wangdiantong] {
+            for p in [
+                Platform::Douyin,
+                Platform::Pinduoduo,
+                Platform::Kuaishou,
+                Platform::Wangdiantong,
+            ] {
                 if platform.is_some_and(|wanted| wanted != p) {
                     continue;
                 }
@@ -34,29 +39,40 @@ pub(super) fn execute(cmd: &AccountCommand, key: Option<&str>) -> Result<Value> 
             }
             Ok(json!({"localOnly":true,"accounts":rows}))
         }
-        Login { platform, shop } | AddShop { platform, shop, .. } => {
+        Add { .. }
+        | Manage { .. }
+        | Login { platform: None, .. }
+        | AddShop { platform: None, .. } => Err("invalid_arguments"),
+        Login {
+            platform: Some(platform),
+            shop,
+        }
+        | AddShop {
+            platform: Some(platform),
+            shop,
+            ..
+        } => {
             if *platform == Platform::Wangdiantong {
-                if key.is_some() || matches!(cmd, AddShop {next:true,..}) {return Err("invalid_arguments")}
-                return wdt_account::login(None,600,shop.as_deref());
-            }
-            if *platform == Platform::Douyin {
-                if shop.is_some() && !matches!(cmd,Login { .. }) {
+                if key.is_some() || matches!(cmd, AddShop { next: true, .. }) {
                     return Err("invalid_arguments");
                 }
+                return wdt_account::login(None, 600, shop.as_deref());
+            }
+            if *platform == Platform::Douyin {
                 let root = crate::runtime::data()?.join("douyin-user-v1");
                 return match cmd {
-                    AddShop { next: true, .. } => {
-                        douyin::add_shop(&user_vault::open(root, false)?, key.ok_or(MISSING)?)
-                    }
-                    Login { .. } if key.is_none() => {
-                        douyin::login(&user_vault::open(root, true)?, None, 600, true, false, shop.as_deref())
+                    AddShop { .. } if key.is_some() => douyin::add_target(
+                        &user_vault::open(root, false)?,
+                        key.ok_or(MISSING)?,
+                        shop.as_deref(),
+                    ),
+                    Login { .. } | AddShop { next: false, .. } if key.is_none() => {
+                        douyin::add_account(root, shop.as_deref())
                     }
                     _ => Err("invalid_arguments"),
                 };
             }
-            if key.is_some()
-                || matches!(cmd, AddShop { next: true, .. } | AddShop { shop: None, .. })
-            {
+            if key.is_some() || matches!(cmd, AddShop { next: true, .. }) {
                 return Err("invalid_arguments");
             }
             match platform {
@@ -65,8 +81,23 @@ pub(super) fn execute(cmd: &AccountCommand, key: Option<&str>) -> Result<Value> 
                 _ => Err("account_platform"),
             }
         }
-        Check { platform, .. } | Relogin { platform } | Remove { platform, .. } => {
-            let id = key.ok_or(MISSING)?;
+        Check { platform, .. } | Relogin { platform, .. } | Remove { platform, .. } => {
+            let selected;
+            let id = match cmd {
+                Check {
+                    shop: Some(name), ..
+                }
+                | Relogin {
+                    shop: Some(name), ..
+                } => {
+                    if key.is_some() {
+                        return Err("invalid_arguments");
+                    }
+                    selected = local(*platform)?;
+                    binding_for(&selected, name)?
+                }
+                _ => key.ok_or(MISSING)?,
+            };
             let remove = matches!(cmd, Remove { confirm: true, .. });
             let check = matches!(cmd, Check { .. });
             let http_only = matches!(
@@ -83,7 +114,10 @@ pub(super) fn execute(cmd: &AccountCommand, key: Option<&str>) -> Result<Value> 
                     ..
                 }
             );
-            if (http_only || compass_only) && *platform != Platform::Douyin && !(http_only && *platform==Platform::Wangdiantong) {
+            if (http_only || compass_only)
+                && *platform != Platform::Douyin
+                && !(http_only && *platform == Platform::Wangdiantong)
+            {
                 return Err("invalid_arguments");
             }
             if matches!(cmd, Remove { confirm: false, .. }) {
@@ -113,7 +147,7 @@ pub(super) fn execute(cmd: &AccountCommand, key: Option<&str>) -> Result<Value> 
                     } else {
                         P::Relogin
                     },
-                    key,
+                    Some(id),
                 ),
                 Platform::Kuaishou => kuaishou::execute(
                     &if check {
@@ -123,12 +157,39 @@ pub(super) fn execute(cmd: &AccountCommand, key: Option<&str>) -> Result<Value> 
                     } else {
                         K::Relogin
                     },
-                    key,
+                    Some(id),
                 ),
                 Platform::Wangdiantong if remove => wdt_account::remove(id),
                 Platform::Wangdiantong if check => wdt_account::check(id),
-                Platform::Wangdiantong => wdt_account::login(Some(id),600,None),
+                Platform::Wangdiantong => wdt_account::login(Some(id), 600, None),
             }
         }
     }
+}
+
+fn binding_for<'a>(data: &'a Value, name: &str) -> Result<&'a str> {
+    let mut matches = data["shops"]
+        .as_array()
+        .ok_or(UNKNOWN)?
+        .iter()
+        .filter(|row| row["shop"] == name || row["tenantId"] == name);
+    let row = matches.next().ok_or("shop_not_found")?;
+    if matches.next().is_some() {
+        return Err("shop_ambiguous");
+    }
+    row["binding"]
+        .as_str()
+        .filter(|id| valid_key(id))
+        .ok_or(MISSING)
+}
+
+#[test]
+fn named_binding_requires_one_exact_identity() {
+    let id = "a".repeat(64);
+    let data = json!({"shops":[{"shop":"甲店","binding":id},{"shop":"甲店","binding":"b".repeat(64)},
+        {"shop":"乙店","binding":id,"tenantId":"12345"}]});
+    assert_eq!(binding_for(&data, "甲店"), Err("shop_ambiguous"));
+    assert_eq!(binding_for(&data, "店"), Err("shop_not_found"));
+    assert_eq!(binding_for(&data, "乙店"), Ok(id.as_str()));
+    assert_eq!(binding_for(&data, "12345"), Ok(id.as_str()));
 }

@@ -4,6 +4,7 @@ import {signal} from './pdd-audit.local.mjs'
 import {readFile,stat} from 'node:fs/promises'
 import {join} from 'node:path'
 import {setTimeout as delay} from 'node:timers/promises'
+import {progress} from '../shared/login-progress.mjs'
 
 import {origin,fail,normalize,parse,identity,platformCode,fatal} from './pdd-protocol.mjs'
 export {origin,fail} from './pdd-protocol.mjs'
@@ -71,7 +72,9 @@ export function pageState(){
     /操作.{0,4}频繁|请求.{0,4}频繁/.test(notices)?'rate_limited':
     /无权限|权限不足|没有权限/.test(notices)?'permission_denied':
     /请先上线|请先开启接待/.test(notices)?'online_required':null
-  return {code,header,path,visible:document.visibilityState==='visible'}
+  const picker=location.origin==='https://mms.pinduoduo.com'&&
+    /请选择.{0,8}店铺|选择登录店铺/.test(document.body?.innerText||'')
+  return {code,header,path,picker,visible:document.visibilityState==='visible'}
 }
 export async function watch(page,expected){
   const userPath='/earth/api/mallInfo/querySimpleCredential'
@@ -128,9 +131,22 @@ export async function watch(page,expected){
   const check=()=>{if(block)throw Object.assign(new Error(block),{retryAfterSeconds});if(page.isClosed())fail('window_interrupted')}
   async function guard(route,ms=0,newerThan=-1){
     const end=Date.now()+ms
+    let selected=false
     do{
       check()
       let s=await page.evaluate(pageState).catch(()=>null)
+      if(s?.picker&&expected.shop&&expected.shopId&&(!s.code||s.code==='login_required')){
+        progress('reuse')
+        if(!selected){
+          const option=page.getByText(expected.shop,{exact:true}).filter({visible:true})
+          const count=await option.count()
+          if(count>1)fail('wrong_shop')
+          if(count===1){await option.click({timeout:3500});selected=true}
+        }
+        if(Date.now()>=end)fail('shop_identity_unverified')
+        await delay(250)
+        continue
+      }
       if(s?.code==='verification_required'&&process.env.XSF_PDD_WAIT!=='0'){
         signal('manual_challenge',{route})
         const limit=Date.now()+180000

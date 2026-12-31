@@ -31,8 +31,8 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 pub enum Command {
-    /// 统一管理本机登录档案，list/status 只读本地记录。
-    #[command(subcommand)]
+    /// account add 添加新店，account manage 管理已有登录
+    #[command(subcommand, after_help = "新店运行 omnishop account add，登录后在官网选店。\n已有店铺运行 omnishop account manage，或直接使用保存的绑定查询。")]
     Account(AccountCommand),
     /// 快手小店商家后台，仅使用独立 HTTP 只读查询
     #[command(subcommand)]
@@ -92,22 +92,39 @@ pub enum Command {
 
 #[derive(Subcommand)]
 pub enum AccountCommand {
+    /// 首次添加只需登录账号，在官网手动选店
+    Add {
+        /// 可省略，也可使用 pdd、wdt 或中文平台名
+        #[arg(long,value_enum)]
+        platform: Option<Platform>,
+        /// 兼容已有脚本。仅核对最终身份，不替你选店
+        #[arg(long,hide=true,value_parser=shop_name)]
+        shop: Option<String>,
+    },
+    /// 复验、重登或用已保存的抖店账号再加一家店
+    Manage { #[arg(long,value_enum)] platform: Option<Platform> },
     /// 列出四个平台的账号和店铺绑定
     List { #[arg(long,value_enum)] platform: Option<Platform> },
     /// 查看最后一次记录的核验状态，不发出请求
     Status { #[arg(long,value_enum)] platform: Option<Platform> },
-    /// 打开所选平台的官方登录流程
-    Login { #[arg(long,value_enum)] platform: Platform, #[arg(long,value_parser=shop_name)] shop: Option<String> },
-    /// 抖店按绑定添加下一家店。拼多多和快手按指定店名独立登录
-    AddShop { #[arg(long,value_enum)] platform: Platform, #[arg(long,value_parser=shop_name)] shop: Option<String>, #[arg(long)] next: bool },
-    /// 指定 --binding 复验。抖店会依次复验工作台及已绑定的罗盘，仅核对身份。
+    /// 直接登录新账号。省略平台时进入添加向导
+    Login { #[arg(long,value_enum)] platform: Option<Platform>,
+        /// 仅用于核对登录结果，首次选店由本人在官网完成
+        #[arg(long,value_parser=shop_name)] shop: Option<String> },
+    /// 抖店可用 --binding 复用已保存的账号，在官网手动选择另一家店
+    AddShop { #[arg(long,value_enum)] platform: Option<Platform>,
+        #[arg(long,value_parser=shop_name,conflicts_with="next")] shop: Option<String>,
+        #[arg(long,hide=true)] next: bool },
+    /// 按 --shop 或 --binding 复验。抖店会同时复验已绑定的罗盘
     Check { #[arg(long,value_enum)] platform: Platform,
+        #[arg(long,value_parser=shop_name,conflicts_with="binding")] shop: Option<String>,
         /// 抖店工作台或旺店通。仅用已保存的 HTTP 会话核对身份，不启动登录窗口。
         #[arg(long)] http_only: bool,
         /// 只复验本店的电商罗盘档案，不提交密码或勾选协议。
         #[arg(long,conflicts_with="http_only")] compass_only: bool },
-    /// 指定 --binding 重新登录
-    Relogin { #[arg(long,value_enum)] platform: Platform },
+    /// 按 --shop 或 --binding 重新登录，核验通过才更新
+    Relogin { #[arg(long,value_enum)] platform: Platform,
+        #[arg(long,value_parser=shop_name,conflicts_with="binding")] shop: Option<String> },
     /// 指定 --binding 和 --confirm 移除本地绑定
     Remove { #[arg(long,value_enum)] platform: Platform, #[arg(long,required=true)] confirm: bool },
 }
@@ -121,7 +138,7 @@ pub enum KuaishouCommand {
     List { section: Option<String> },
     /// 打开快手官网登录，核对店铺后保存会话
     Login {
-        /// 指定完整店铺名，程序会在多店页面自动选择该店
+        /// 可选，仅校验最终店铺名称，首次登录由本人选店
         #[arg(long,value_parser=shop_name)]
         shop: Option<String>,
         /// 仅通过标准输入管道接收登录表单
@@ -412,7 +429,7 @@ pub enum AuthCommand {
     },
     /// 用已保存的抖店账号在新窗口添加另一家店，不替换原绑定
     AddShop {
-        /// 从当前账号的可选列表自动选择一家未保存店铺
+        /// 使用原账号登录，由本人在官网选择新店
         #[arg(long,required=true)]
         next: bool,
     },
@@ -785,7 +802,7 @@ pub struct Collect {
     pub no_sync: bool,
 }
 
-fn shop_name(s: &str) -> Result<String, String> {
+pub(crate) fn shop_name(s: &str) -> Result<String, String> {
     let name = s.trim();
     if name.is_empty() {
         return Err("--shop 需要完整店名。".into());

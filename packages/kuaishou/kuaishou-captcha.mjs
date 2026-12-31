@@ -1,6 +1,7 @@
 // 仅在用户登录或重新登录时使用当前登录窗口完成验证。
 import {request} from 'playwright-core'
 import {appendFileSync} from 'node:fs'
+import {progress} from '../shared/login-progress.mjs'
 
 export function captchaUrl(body){
   const u=typeof body?.error_url==='string'?body.error_url:''
@@ -52,6 +53,7 @@ export async function ensureVerifiedAfterLogin(page,ctx,timeoutMs=Number(process
     if(j.result===1){note({how:'after-login',status:'already_trusted'});return {checked:true,already:true}}
     const url=captchaUrl(j)
     if(!url){note({how:'after-login',status:'no_captcha',result:j.result});return {checked:false,reason:'no_captcha',result:j.result}}
+    progress('manual_challenge')
     await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000}).catch(()=>{})
     await page.bringToFront().catch(()=>{})
     let passed=false,verifyType=null,verifyToken=null

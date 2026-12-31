@@ -1,7 +1,7 @@
 use clap::{error::ErrorKind, CommandFactory, Parser};
 use serde_json::json;
 use omnishop::{
-    args::{Cli, Command,CompassCommand,FeigeCommand,KuaishouCommand,PddCommand},
+    args::{Cli, Command,AccountCommand,CompassCommand,FeigeCommand,KuaishouCommand,PddCommand},
     model::KuaishouRefundBasis,
 };
 use std::{io::{self, IsTerminal}, process::ExitCode};
@@ -48,6 +48,9 @@ fn main() -> ExitCode {
             return ExitCode::from(u8::from(e.print().is_err()))
         }
         Err(_) => {
+            if args.peek().is_some_and(|s|s=="account") {
+                return failure(64,"invalid_arguments","运行 omnishop account add 按提示操作。直接登录可用 account login --platform douyin，复验或重登请提供 --shop 店铺全名 或 --binding 绑定编号。");
+            }
             if args.any(|s| {
                 matches!(
                     s.to_string_lossy().split('=').next(),
@@ -74,6 +77,9 @@ fn main() -> ExitCode {
             );
         }
     };
+    let guided=matches!(&cli.command,Command::Account(AccountCommand::Add{..} | AccountCommand::Manage{..} |
+        AccountCommand::Login{platform:None,..} | AccountCommand::AddShop{platform:None,..}));
+    let human=guided && io::stdout().is_terminal() && io::stderr().is_terminal() && !cli.quiet;
     match &cli.command {
         Command::Collect(c)
             if matches!(
@@ -99,6 +105,9 @@ fn main() -> ExitCode {
                 print_json(json!({"status":"error","error":{"code":reason,"message":message},"data":value}));
                 ExitCode::from(1)
             }
+            Ok(value) if human => {
+                ExitCode::from(if value["compassCheck"]["status"]=="error" {2} else {0})
+            }
             Ok(value) if value["compassCheck"]["status"]=="error" => {
                 print_json(json!({"status":"partial","data":value}));
                 ExitCode::from(2)
@@ -107,11 +116,25 @@ fn main() -> ExitCode {
                 print_json(json!({"status":"ok","data":value}));
                 ExitCode::SUCCESS
             }
-            Err(code) => failure(
-                1,
-                code,
-                match code {
-                    "kuaishou_invalid_input" => "请填写完整的快手账号和密码；多店时再填写完整店铺名。",
+            Err(code) => {
+                let account=matches!(&cli.command,Command::Account(_));
+                let message=match code {
+                    "cancelled" => "已取消本次操作。",
+                    "interactive_required" => "添加向导需在交互终端中运行。脚本请指定 account login --platform 平台，可加 --shop 店铺全名。",
+                    "no_saved_binding" => "该平台还没有登录记录。请运行 account add，输入账号和密码后在官网选店。",
+                    "account_input_invalid" => "请输入有效的登录账号和密码，不需要填写店铺名称。",
+                    "invalid_arguments" if account => "账号参数不匹配。请用 account add 按提示操作，或运行 account --help 查看用法。",
+                    "binding_required" if account => "运行 account manage 管理已有绑定，或用 account list 核对平台和绑定编号。",
+                    "shop_not_found" if account => "找不到这家店或企业。请用 account manage 查看已有绑定。",
+                    "shop_ambiguous" if account => "同名绑定有多条。请运行 account manage，按序号选择已有记录。",
+                    "wrong_shop" | "identity_mismatch" if account => "登录的店铺、企业或账号与目标不一致。请重新选择并核对身份，原绑定未替换。",
+                    "shop_selector_required" if account => "无法唯一确认已绑定的店铺，已停止自动选择。请核对原店的名称和权限。",
+                    "verification_required" if account => "平台要求本人验证。已有绑定请用 account manage 重登，新账号请重新添加并在官方窗口完成验证。",
+                    "network_error" if account => "登录页面无法连接，请检查网络后重新登录。",
+                    "login_runtime_missing" if account => "缺少登录组件。Windows 运行 pwsh -File .\\scripts\\dev.ps1 -Setup，macOS 和 Linux 运行 bash scripts/dev.sh --setup。",
+                    "kuaishou_shop_exists" | "pdd_shop_exists" | "shop_exists" | "wdt_already_bound" if account => "该账号已绑定。请运行 account manage 复验或重登，无需重复添加。",
+                    "kuaishou_profile_busy" => "快手登录档案正在使用。请先完成或关闭原登录窗口再试。",
+                    "kuaishou_invalid_input" => "请填写完整的快手账号和密码，选店在官网完成。",
                     "kuaishou_http_session_required" => "请先运行 account login --platform kuaishou，已有绑定可用 kuaishou check --binding 绑定编号。",
                     "kuaishou_invalid_credentials" => "快手账号或密码不正确，请重新填写。",
                     "kuaishou_failed" => "快手查询未通过核对，请查看 data 中的 reason 与 failure。",
@@ -146,6 +169,7 @@ fn main() -> ExitCode {
                     "wdt_already_bound" => "该旺店通企业已有绑定，请选择原绑定重新登录。",
                     "wdt_migration_missing" => "没有找到旧版旺店通会话，请运行 wdt login。",
                     "wdt_login_failed" => "旺店通登录未完成，请重新登录。",
+                    "wdt_browser" => "无法打开旺店通登录窗口，请确认已安装 Google Chrome 并可用图形桌面。",
                     "account_platform" => "请指定抖店、拼多多、快手或旺店通及正确的绑定编号。",
                     "pdd_cooldown" => "拼多多店铺仍在本地冷却期内，本次未请求平台。",
                     "invalid_target" => "板块名或接口名无效，飞鸽用 feige list，工作台用 douyin list，罗盘用 compass list。all 只能单独使用。",
@@ -200,8 +224,18 @@ fn main() -> ExitCode {
                     "profile_unverified" => "无法核实原账号目录，停止绑定。请核对完整备份。",
                     "revoked_profile_unverified" => "本地授权已注销，目录归属不明，未删除。",
                     _ => "授权操作未完成，请检查错误码。",
-                },
-            ),
+                };
+                let exit=match code {
+                    "cancelled"=>130,
+                    "interactive_required"=>64,
+                    _=>1,
+                };
+                if human {
+                    eprintln!("  {message}");
+                    if code!="cancelled" { eprintln!("  错误码  {code}"); }
+                    ExitCode::from(exit)
+                }else{failure(exit,code,message)}
+            }
         },
     }
 }

@@ -9,9 +9,13 @@ pub type AppResult<T> = Result<T, String>;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
 #[serde(rename_all = "snake_case")]
 pub enum Platform {
+    #[value(alias="抖店", alias="doudian")]
     Douyin,
+    #[value(alias="拼多多", alias="pdd")]
     Pinduoduo,
+    #[value(alias="快手", alias="ks")]
     Kuaishou,
+    #[value(alias="旺店通", alias="wdt")]
     Wangdiantong,
 }
 

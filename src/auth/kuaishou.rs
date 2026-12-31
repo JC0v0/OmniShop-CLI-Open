@@ -181,10 +181,11 @@ fn result_error(v: &Value) -> &'static str {
         "rate_limited" => "rate_limited",
         "verification_required" => "verification_required",
         "profile_busy" => "kuaishou_profile_busy",
+        "window_interrupted" => "login_interrupted",
         "browser" => "ks_browser",
         "form" => "ks_form_changed",
         "invalid_credentials" => "kuaishou_invalid_credentials",
-        "login_timeout" => "login_timeout",
+        "login_timeout" | "timeout" => "login_timeout",
         "shop_selector_required" => "shop_selector_required",
         "shop_identity_unverified" => "shop_identity_unverified",
         "network_error" => "network_error",
@@ -202,12 +203,16 @@ fn validate(v: &Value, name: Option<&str>, id: Option<&str>) -> Result<(String,S
 }
 
 pub(super) fn login(name: Option<&str>, client: bool, timeout: u64, key: Option<&str>) -> Result<Value> {
+    let input = if client { form_from_pipe()? }
+    else if key.is_none() && std::io::IsTerminal::is_terminal(&std::io::stdin()) {
+        let (user,password) = console::account_password(Platform::Kuaishou)?;
+        Form { shop: name.unwrap_or_default().into(), user, password }
+    } else {
+        Form { shop: name.unwrap_or_default().into(), user: String::new(), password: String::new() }
+    };
     let v = user_vault::open(vault_root()?, key.is_none())?;
     let _binding=key.map(|k|lifecycle::lock(&v,k)).transpose()?;
     let old = key.map(|id| read(&v, id)).transpose()?;
-    let input = if client { form_from_pipe()? } else {
-        Form { shop: name.unwrap_or_default().into(), user: String::new(), password: String::new() }
-    };
     let expect_name = old.as_ref().map(|r| r.shop.clone()).or_else(|| (!input.shop.is_empty()).then(|| input.shop.clone()));
     let expect_id = old.as_ref().map(|r| r.shop_id.clone());
     let credentials = old.as_ref().map(|r| r.form.clone()).unwrap_or(input);
@@ -218,7 +223,7 @@ pub(super) fn login(name: Option<&str>, client: bool, timeout: u64, key: Option<
     #[derive(Serialize)]
     #[serde(rename_all = "camelCase")]
     struct Job<'a> { action: &'static str, profile: &'a Path, shop: Option<&'a str>, shop_id: Option<&'a str>, credentials: &'a Form, timeout: u64 }
-    let mut result = invoke(Job { action: "login", profile: &profile, shop: expect_name.as_deref(), shop_id: expect_id.as_deref(), credentials: &credentials, timeout })?;
+    let mut result = invoke(Job { action: "login", profile: &profile, shop: old.as_ref().map(|r|r.shop.as_str()), shop_id: expect_id.as_deref(), credentials: &credentials, timeout })?;
     let (shop, shop_id) = validate(&result, expect_name.as_deref(), expect_id.as_deref())?;
     let profile_name = profile.file_name().and_then(|x| x.to_str()).filter(|x| safe_profile(x)).ok_or(PROFILE_INVALID)?.to_owned();
     let binding=match key{Some(k)=>k.to_owned(),None=>lifecycle::new_key()?};
