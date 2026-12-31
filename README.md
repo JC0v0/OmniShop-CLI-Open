@@ -309,7 +309,7 @@ $out = Join-Path $HOME ("feige-" + (Get-Date -Format 'yyyyMMdd-HHmmss') + ".json
 
 ## 参与开发
 
-请先阅读[开发规范](AGENTS.md)和[本机开发说明](开发环境与源码分析.md)。反馈问题时，请附上脱敏命令、退出码、错误码和预期结果，移除真实店名、账号 ID、会话、订单号及聊天内容。
+反馈问题时，请附上脱敏命令、退出码、错误码和预期结果，移除真实店名、账号 ID、会话、订单号及聊天内容。
 
 ~~~powershell
 # 已安装依赖后，运行核心离线测试
@@ -321,8 +321,8 @@ pwsh -File .\dev.ps1 -Test
 
 离线测试使用模拟数据，不能证明真实店铺已有权限或平台接口当前可用。请将业务导出和账号资料保存在版本控制之外。
 
-[业务接口清单](docs/电商CLI业务接口清单.csv) · [提交问题](https://github.com/JC0v0/OmniShop-CLI-Open/issues) · [第三方依赖](THIRD_PARTY_NOTICES.md)
+[业务接口清单](docs/电商CLI业务接口清单.csv) · [提交问题](https://github.com/JC0v0/OmniShop-CLI-Open/issues)
 
 ## 许可证
 
-本项目采用 [Apache License 2.0](LICENSE)（`Apache-2.0`），版权归属见 [NOTICE](NOTICE)。第三方组件按各自的许可证使用，详见[第三方依赖说明](THIRD_PARTY_NOTICES.md)。
+本项目采用 [Apache License 2.0](LICENSE)（`Apache-2.0`），版权归属见 [NOTICE](NOTICE)。
