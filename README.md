@@ -1,64 +1,327 @@
-# OmniShop CLI
+# ![OmniShop CLI](docs/assets/omnishop-cli.svg)
 
-面向 Windows x64 的电商只读命令行工具，支持抖店、拼多多、快手和旺店通的账号管理及按需查询。
+**用一套 Windows 命令行查询抖店、拼多多、快手和旺店通。** 你可以查昨天的订单与售后、按客服查看接待和销售数据，或用商品编码查库存。结果以 JSON 返回，可直接交给 PowerShell、脚本或其他程序处理。
 
-## 开始使用
+[平台与功能](#平台与功能) · [安装教程](#安装教程) · [第一次查询](#第一次查询) · [命令示例](#命令示例) · [读取结果](#读取结果) · [常见问题](#常见问题) · [参与开发](#参与开发)
 
-1. 安装 PowerShell 7、Rust（Windows GNU 工具链）和 Node.js 24 或更新版本。
-2. 按[本地依赖说明](item223-http/r2/native/README.md)准备 SQLCipher。首次运行 `pwsh -File .\dev.ps1 -Setup`，后续运行 `pwsh -File .\dev.ps1` 构建。
-3. 运行 `.\shop-data.exe --help` 查看命令，使用 `account list` 查看本机绑定。
+- **按需查询**　只读取授权范围内的业务数据，不发消息、改订单、退款或开票。
+- **多账号管理**　账号绑定和登录会话保存在本机，可按完整店名或绑定编号选择店铺。
+- **独立 HTTP**　登录、选店和复验时可能打开浏览器。业务查询不打开页面，遇到验证要求会停止并返回原因。
 
-本仓库不分发第三方平台 SDK 或预编译 DLL。拼多多、罗盘部分查询需要额外的平台依赖，缺失时相应功能不可用。请仅在获得平台授权的账号及数据范围内使用。请勿提交登录档案或业务数据。
+> [!IMPORTANT]
+> **开源版不包含平台 SDK 和预编译 DLL。** 构建前需准备 SQLCipher。缺少平台 SDK 时，拼多多的登录核验和业务查询、罗盘中依赖该 SDK 的查询会受限。可以先用 `account list` 和各模块的 `list` 命令检查安装，均无需登录。
 
+## 平台与功能
 
-账号管理和业务查询都使用命令行。用户或调用程序按需发起查询，CLI 核对身份后通过独立 HTTP 读取数据并返回 JSON。仅在明确指定导出时保存结果。
+四个平台对应六个命令入口。点击模块名称可查看完整参数和指标口径。
 
-项目不提供定时任务、业务数据入库或飞书自动同步。账号绑定、加密登录会话和必要的验证状态保存在本机。
+| 平台与文档 | 命令 | 可以查询什么 |
+| --- | --- | --- |
+| [抖店工作台](docs/抖店工作台CLI.md) | `douyin` | 订单、包裹、售后、评价、发票、飞鸽，6 个板块共 33 项 |
+| [电商罗盘](docs/罗盘CLI.md) | `compass` | 交易、直播、短视频、商品卡、搜索、商品、营销、体验、人群、市场，10 个板块共 26 项 |
+| [飞鸽客服](docs/飞鸽CLI.md) | `feige` | 客服日报、个人绩效、质检、考试、工单等 20 项报表，另有会话列表与详情 |
+| [拼多多](docs/拼多多CLI.md) | `pdd` | 交易、售后质量、体验分、客服、商品、订单、包裹、发票等 17 项，另有聊天与发票详情 |
+| [快手小店与快语客服](item223-http/r2/login/README.md) | `kuaishou` | 10 项店铺查询，另有客服接待、效率、考核、销售、咨询及任务单等 9 个视图 |
+| [旺店通 ERP](docs/旺店通CLI.md) | `wdt` | 仓库、库存、订单、货品、规格、组合装、入库、出库、调拨、台账、物流、销售分析 |
 
-[账号管理和会话有效期](docs/账号与会话改造待办.md) · [业务接口清单](docs/电商CLI业务接口清单.csv)。运行 `.\shop-data.exe account list` 可查看本地绑定。
+飞鸽的 20 项报表已经包含在抖店工作台的 33 项中。**飞鸽复用抖店登录，罗盘需要单独授权。** 旺店通按企业绑定，一家企业下可以有多家店铺。
 
-**项目硬性约束：所有平台的业务查询只允许独立 HTTP。** 浏览器仅用于登录、选店和登录复验。禁止添加可见或无头浏览器取数、页面网络监听取数、第三方浏览器查询入口及失败回退。新增功能和排障前请阅读 [开发规范与回归检查](AGENTS.md)。
-
-缺少平台 SDK 的离线测试仅使用模拟数据验证请求处理，不代表平台实测成功。
-
-## 账号管理
-
-在项目根目录打开 PowerShell。按需选择一个平台登录，账号列表和状态只读本地记录。
+<details>
+<summary><strong>查看全部模块的本地查询清单</strong></summary>
 
 ~~~powershell
+.\shop-data.exe douyin list
+.\shop-data.exe compass list
+.\shop-data.exe feige list
+.\shop-data.exe pdd list
+.\shop-data.exe kuaishou list
+.\shop-data.exe kuaishou cs --help
+.\shop-data.exe wdt --help
+~~~
+
+`list` 列出程序已接入的查询项。实际能否取数还取决于本机依赖、平台权限、会话状态和数据发布时间。
+
+</details>
+
+## 安装教程
+
+以下命令在 **Windows x64 的 PowerShell 7** 中执行。首次构建需要联网。安装完成后请保留项目目录结构，根目录的 `shop-data.exe` 会调用 `item223-http/r2/standard/` 下的主程序。
+
+### 1. 准备环境
+
+| 依赖 | 用途 |
+| --- | --- |
+| [PowerShell 7](https://learn.microsoft.com/zh-cn/powershell/scripting/install/installing-powershell-on-windows) · [Git](https://git-scm.com/install/windows/) | 运行构建脚本、下载源码 |
+| [Rustup](https://rustup.rs/) | 管理 Rust 工具链。安装脚本会检查并安装 `stable-x86_64-pc-windows-gnu` |
+| [Node.js 24 或更新版本](https://nodejs.org/en/download)（含 npm） | 运行登录和 HTTP 模块、执行离线测试 |
+| [Google Chrome](https://www.google.com/chrome/) | 拼多多、快手、旺店通登录使用。抖店和罗盘使用安装脚本下载的 Chromium |
+
+安装工具后重新打开终端，确认以下命令能显示版本号。
+
+~~~powershell
+pwsh --version
+git --version
+rustup --version
+node --version
+npm.cmd --version
+~~~
+
+### 2. 获取源码
+
+~~~powershell
+git clone https://github.com/JC0v0/OmniShop-CLI-Open.git
+Set-Location .\OmniShop-CLI-Open
+~~~
+
+后续命令均从项目根目录运行。
+
+### 3. 准备 SQLCipher
+
+从 [NuGet 下载 SQLitePCLRaw.lib.e_sqlcipher 2.1.11](https://www.nuget.org/packages/SQLitePCLRaw.lib.e_sqlcipher/2.1.11)，将 `.nupkg` 作为 ZIP 打开，取出 `runtimes/win-x64/native/e_sqlcipher.dll`，放在 `item223-http/r2/native/` 下。按[依赖说明](item223-http/r2/native/README.md)核对 SHA-256，或直接使用下面的脚本完成这一步。
+
+<details>
+<summary><strong>用 PowerShell 自动下载、校验并提取 DLL</strong></summary>
+
+脚本校验 NuGet 包和 DLL，不覆盖已有文件。
+
+~~~powershell
+$uri = 'https://api.nuget.org/v3-flatcontainer/sqlitepclraw.lib.e_sqlcipher/2.1.11/sqlitepclraw.lib.e_sqlcipher.2.1.11.nupkg'
+$package = Join-Path ([IO.Path]::GetTempPath()) ("omnishop-" + [guid]::NewGuid().ToString('N') + '.nupkg')
+$dll = Join-Path $PWD 'item223-http\r2\native\e_sqlcipher.dll'
+$packageHash = '461EF5DD142784B44B22662F853DD5DE7A2D28E9C98E0165F26733D81A355696'
+$dllHash = '895C0F5203352446F159D7780021B69B280DEC6347C434C7A643AD6B7D0D883B'
+
+try {
+    Invoke-WebRequest -Uri $uri -OutFile $package -ErrorAction Stop
+    if ((Get-FileHash -LiteralPath $package).Hash -ne $packageHash) {
+        throw 'NuGet 包校验失败，请停止安装。'
+    }
+    $zip = [IO.Compression.ZipFile]::OpenRead($package)
+    try {
+        $entry = $zip.GetEntry('runtimes/win-x64/native/e_sqlcipher.dll')
+        if (!$entry) { throw '包内缺少 Windows x64 DLL。' }
+        $stream = $entry.Open()
+        try {
+            if ((Get-FileHash -InputStream $stream).Hash -ne $dllHash) {
+                throw 'DLL 校验失败，请停止安装。'
+            }
+        } finally { $stream.Dispose() }
+        if (!(Test-Path -LiteralPath $dll)) {
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $dll)
+        }
+    } finally { $zip.Dispose() }
+    if ((Get-FileHash -LiteralPath $dll).Hash -ne $dllHash) {
+        throw '已有 DLL 与项目要求不符，请检查本地依赖说明。'
+    }
+    'SQLCipher 已就绪'
+} finally {
+    if (Test-Path -LiteralPath $package) { Remove-Item -LiteralPath $package }
+}
+~~~
+
+</details>
+
+### 4. 构建并检查安装
+
+~~~powershell
+pwsh -File .\dev.ps1 -Setup
+~~~
+
+看到 `Ready:` 后，运行以下两条命令。以后只改了源码时，用 `pwsh -File .\dev.ps1` 重新构建即可。
+
+~~~powershell
+.\shop-data.exe --help
 .\shop-data.exe account list
-.\shop-data.exe account login --platform douyin
+~~~
+
+全新安装还没有绑定账号时，第二条命令会返回以下 JSON。
+
+~~~json
+{
+  "status": "ok",
+  "data": {
+    "localOnly": true,
+    "accounts": []
+  }
+}
+~~~
+
+## 第一次查询
+
+以**查询一家抖店昨天的订单和售后**为例。将示例店名换成后台显示的完整名称，在同一终端中依次执行。
+
+**第一步，登录并选店。** 按终端提示输入邮箱或手机号，输入时不回显。验证码等操作请在平台官方窗口完成。
+
+~~~powershell
+$shop = '示例旗舰店'
+.\shop-data.exe account login --platform douyin --shop $shop
+~~~
+
+**第二步，确认绑定。** 查看 `data.accounts` 中的 `shop`、`binding` 和 `httpHealth`。同名店铺建议使用绑定编号。
+
+~~~powershell
+.\shop-data.exe account status --platform douyin
+~~~
+
+**第三步，查询数据。** 多个查询项用逗号分隔，整组放在引号里。
+
+~~~powershell
+.\shop-data.exe douyin get "orders.daily,aftersales.daily" --shop $shop
+~~~
+
+其他平台从下面选择一条登录命令，按提示完成绑定即可。
+
+~~~powershell
 .\shop-data.exe account login --platform pinduoduo
 .\shop-data.exe account login --platform kuaishou
 .\shop-data.exe account login --platform wangdiantong
 ~~~
 
-多店登录可加 `--shop "完整店名"`。抖店在终端输入邮箱和密码或手机号，输入时不回显。短信、扫码和安全验证在官网窗口完成。复验和重登时，将下方示例中的平台和编号替换为实际值。
+<details>
+<summary><strong>管理账号、复验登录和移除绑定</strong></summary>
+
+用 `account list` 查看所有平台的绑定。将下面的 `$id` 换成对应记录的 `binding`，并将 `douyin` 改成实际平台。账号管理使用 `pinduoduo` 和 `wangdiantong`，业务命令使用 `pdd` 和 `wdt`。
 
 ~~~powershell
-.\shop-data.exe account check --platform douyin --binding 绑定编号
-.\shop-data.exe account relogin --platform douyin --binding 绑定编号
+$id = '替换为绑定编号'
+.\shop-data.exe account check --platform douyin --binding $id
+.\shop-data.exe account relogin --platform douyin --binding $id
 ~~~
 
-## 平台查询
+本机会话默认有效期为 24 小时，平台也可能提前使其失效。到期后先复验，登录失效时再重登。普通查询不延长有效期。详见[账号与会话管理](docs/账号与会话改造待办.md)。
 
-旺店通使用企业绑定。多企业查询使用 `--binding` 指定，旧版会话迁移和复验见[旺店通 CLI](docs/旺店通CLI.md)。
+如需删除本机绑定，先核对编号，再单独执行 `.\shop-data.exe account remove --platform douyin --binding $id --confirm`。此操作不会注销平台账号。
 
-请将业务导出保存在仓库之外。账号库、登录档案、市场类目配置和实店核对记录仅供本机使用。请使用虚构数据编写测试和示例。
+</details>
 
-拼多多旧档案可用 `pdd check --shop "店铺全名"` 复验。命令行运行 `.\shop-data.exe pdd shops` 和 `.\shop-data.exe pdd list`，用独立 HTTP 只读查询。报表、业务列表、多多客服聊天记录及实店核对范围见[拼多多 CLI](docs/拼多多CLI.md)。
+## 命令示例
 
-抖店工作台使用 `.\shop-data.exe douyin list` 查看订单、包裹中心、售后、评价、发票和飞鸽 33 个只读查询项，见[工作台命令与统计口径](docs/抖店工作台CLI.md)。与罗盘分开登录。
+支持多店的 `get` 命令可以用 `--shop` 指定完整店名、用 `--binding` 指定绑定编号，或用 `--all-shops` 查询当前平台已绑定的全部店铺。三种方式选一种。各示例中的店名均为虚构。
 
-飞鸽客服报表可单独运行 `.\shop-data.exe feige list` 和 `.\shop-data.exe feige get "daily,staff" --all-shops`。查看聊天记录用 `feige sessions --shop "店铺全名" --with-messages`，单条详情用 `feige session-detail`。见[飞鸽取数与核对](docs/飞鸽CLI.md)。
+### 抖店与飞鸽
 
-从根目录运行 `.\shop-data.exe compass list` 查看 10 个业务板块和接口短名。Windows PowerShell 5.1 和 PowerShell 7 均可直接使用，无需调整执行策略。单店、多店、按接口取数和导出 JSON 见 [罗盘 CLI](docs/罗盘CLI.md)。
+~~~powershell
+# 查看昨天发货和退货的包裹
+.\shop-data.exe douyin get "parcels.daily,parcels.returns" --shop "示例旗舰店"
 
-当前抖店经营采集按电商罗盘 **10 个业务板块** 执行，含交易，跳过首页和数据工厂。详见 [登录、复验与查询说明](item223-http/r2/login/README.md)。
+# 查询所有已绑定抖店的客服日报、个人绩效和质检
+.\shop-data.exe feige get "daily,staff,quality" --all-shops
 
-本机开发用 PowerShell 7 在项目根目录运行 `pwsh -File .\dev.ps1 -Test`。首次安装依赖加 `-Setup`。详见 [开发环境与源码分析](开发环境与源码分析.md)。
+# 查看一家店的前 5 条会话，默认不取消息正文
+.\shop-data.exe feige sessions --shop "示例旗舰店" --page-size 5
+~~~
 
-当前开发入口为 `item223-http/r2/rust-client` 和 `item223-http/r2/login`。构建和测试步骤见[本机开发说明](开发环境与源码分析.md)。
+查看消息正文时才加 `--with-messages`。聊天内容可能包含个人信息，请限制导出范围。
+
+### 电商罗盘
+
+先完成抖店登录。只有在同意使用该绑定的邮箱密码登录罗盘并接受平台协议时，才执行带 `--confirm` 的命令。
+
+~~~powershell
+$id = '替换为抖店绑定编号'
+.\shop-data.exe auth compass-login --binding $id --confirm
+.\shop-data.exe compass get "trade.overview,experience.trend" --binding $id
+~~~
+
+市场板块需要单独配置店铺类目，详见[市场类目配置](docs/罗盘CLI.md#市场类目配置)。搜索或体验分数据尚未发布时，检查 `reason` 和平台最近可用日期。
+
+### 拼多多
+
+~~~powershell
+# 列出客服相关查询项
+.\shop-data.exe pdd list 客服
+
+# 查询交易、客服质量与个人绩效
+.\shop-data.exe pdd get "trade,service,staff" --shop "示例店甲"
+
+# 限制每项业务列表的返回条数
+.\shop-data.exe pdd get "orders,returns" --shop "示例店甲" --limit 20
+~~~
+
+### 快手与快语客服
+
+~~~powershell
+# 查询店铺交易、退款与商品分析
+.\shop-data.exe kuaishou get "trade,refunds,products" --shop "示例快手店"
+
+# 查看客服名单与个人考核明细
+.\shop-data.exe kuaishou cs staff --shop "示例快手店"
+.\shop-data.exe kuaishou cs examine --shop "示例快手店" --page 1 --page-size 10
+
+# 查询客服销售明细的第 2 页
+.\shop-data.exe kuaishou cs sale --shop "示例快手店" --page 2 --page-size 10
+~~~
+
+快语还支持 `core`、`core-trend`、`efficiency`、`realtime`、`consult` 和 `task`。`realtime` 查询当天实时数据。`examine` 和 `sale` 只返回请求的页，汇总个人数据时请排除 `seller: true` 的店铺行。可以用 `staff` 返回的 `staffId` 筛选销售记录。`--staff-id` 只筛选 `sale` 的明细，顶部卡片仍为店铺口径。
+
+### 旺店通
+
+~~~powershell
+# 查看仓库，按商家编码或条码查询库存
+.\shop-data.exe wdt warehouses
+.\shop-data.exe wdt stock --keyword "DEMO-SKU-001" --page 1 --page-size 20
+
+# 查询销售概览和分店明细
+.\shop-data.exe wdt sales-analysis --part overview
+.\shop-data.exe wdt sales-analysis --part detail --page 1 --page-size 20
+~~~
+
+只有一个企业绑定时可以省略编号。多企业使用 `--binding` 选择企业，销售分析里的 `--shop-id` 用来筛选企业内的店铺。
+
+## 读取结果
+
+**直接在 PowerShell 中使用 JSON。** 下面的命令只读取本机查询目录，适合验证脚本能否正确解析输出。
+
+~~~powershell
+$result = .\shop-data.exe douyin list | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0) { throw $result.error.message }
+$result.data.sections | Select-Object name, key
+~~~
+
+**导出到文件。** 支持 `--output` 的命令可将结果另存为 UTF-8 JSON。目录需要已存在，已有文件不会被覆盖。
+
+~~~powershell
+$out = Join-Path $HOME ("feige-" + (Get-Date -Format 'yyyyMMdd-HHmmss') + ".json")
+.\shop-data.exe feige get "daily,staff" --all-shops --output $out
+~~~
+
+| 退出码 | 常见状态 | 脚本如何处理 |
+| --- | --- | --- |
+| `0` | `ok` | 读取 `data`，并检查当前模块的业务状态 |
+| `1` | `error` | 查看 `error.code`、`error.message` 或店铺的 `reason` |
+| `2` | `partial` | 只使用已核验的结果，检查缺失的店铺与指标 |
+| `64` | 参数错误 | 用对应子命令的 `--help` 核对参数 |
+
+> [!TIP]
+> 接入脚本时，快语客服还应检查 `data.verified` 和 `data.complete`，旺店通应检查对应返回体的 `ok`。分页结果需结合 `total`、`pageNum` 或 `truncated` 判断是否取全。缺失值不能当作零。
+
+## 常见问题
+
+| 遇到的情况 | 建议操作 |
+| --- | --- |
+| 找不到 `shop-data.exe` | 确认在项目根目录运行，并检查构建是否输出 `Ready:`。不要单独移动启动器。 |
+| `Missing SQLCipher` 或 `SQLCipher verification failed` | 重新核对 DLL 的位置、架构和 SHA-256，参见[依赖说明](item223-http/r2/native/README.md)。 |
+| `session_ttl_expired` 或 `login_required` | 用 `account check` 复验对应绑定，必要时使用 `account relogin`。 |
+| `verification_required` | 停止查询，手动完成平台验证。快手使用 `kuaishou relogin --binding 绑定编号`。 |
+| `wrong_shop` 或 `identity_mismatch` | 检查店名和绑定编号，重新确认登录的店铺或企业，丢弃不匹配的结果。 |
+| `anti_content_unavailable` 或 `compass_sdk_unavailable` | 对应平台依赖不可用。重新登录无法补齐缺失的 SDK。 |
+| `--date` 被拒绝 | 多数日报默认按北京时间昨天查询。抖店、飞鸽报表及罗盘的 `get` 只支持昨天，历史会话和其他模块请查看各自的 `--help`。 |
+
+## 参与开发
+
+请先阅读[开发规范](AGENTS.md)和[本机开发说明](开发环境与源码分析.md)。反馈问题时，请附上脱敏命令、退出码、错误码和预期结果，移除真实店名、账号 ID、会话、订单号及聊天内容。
+
+~~~powershell
+# 已安装依赖后，运行核心离线测试
+node --test item223-http/r2/login/http-only.test.mjs item223-http/r2/login/pdd.test.mjs item223-http/r2/login/pdd-wire.test.mjs
+
+# 完整本地检查另需可运行的 Python 3
+pwsh -File .\dev.ps1 -Test
+~~~
+
+离线测试使用模拟数据，不能证明真实店铺已有权限或平台接口当前可用。请将业务导出和账号资料保存在版本控制之外。
+
+[业务接口清单](docs/电商CLI业务接口清单.csv) · [提交问题](https://github.com/JC0v0/OmniShop-CLI-Open/issues) · [第三方依赖](THIRD_PARTY_NOTICES.md)
 
 ## 许可证
 
