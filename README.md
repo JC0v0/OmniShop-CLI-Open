@@ -99,9 +99,6 @@ https://github.com/user-attachments/assets/ec850871-bd38-411d-b422-b6e09cadbbcc
 
 ## 安装教程
 
-> [!IMPORTANT]
-> 仓库已包含拼多多和电商罗盘的[平台 SDK](#平台-sdk)。首次运行[安装脚本](#构建并检查安装)会从 [GitHub Releases](https://github.com/JC0v0/OmniShop-CLI-Open/releases/tag/sqlcipher-4.22.0-r1) 下载并校验 SQLCipher 4.22.0。
-
 ### 准备环境
 
 三个系统都需要 Git、[Rust 稳定版](https://rustup.rs/) 和 [Node.js 24 或更新版本](https://nodejs.org/en/download)（含 npm）。旧版用户请先看[旧版升级](#旧版升级)。
