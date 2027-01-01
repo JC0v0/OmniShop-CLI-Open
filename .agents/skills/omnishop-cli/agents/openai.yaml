@@ -1,0 +1,4 @@
+interface:
+  display_name: "OmniShop CLI"
+  short_description: "用自然语言批量查询多平台店铺数据，按店汇总并标明缺失项"
+  default_prompt: "请用 $omnishop-cli 列出本机已绑定的店铺，再按我的需求批量查询并汇总结果。"

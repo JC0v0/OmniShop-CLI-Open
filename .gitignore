@@ -100,6 +100,7 @@ shops.json
 *.tar.gz
 *.tgz
 *.png
+!docs/assets/platforms/*.png
 *.jpg
 *.jpeg
 *.webp

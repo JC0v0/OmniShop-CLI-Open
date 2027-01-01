@@ -1,19 +1,55 @@
-![OmniShop CLI](docs/assets/omnishop-cli.svg)
+# <a name="omnishop-cli"></a>![OmniShop CLI](docs/assets/omnishop-cli.svg)
 
-# OmniShop CLI
+<div align="center">
 
-**在 Windows、macOS 和 Linux 上用一套命令管理抖店、拼多多、快手和旺店通账号，按需查询店铺数据。** 查昨日订单和售后、对比各店客服绩效，或按商品编码查库存。结果以 JSON 返回，可直接交给 PowerShell 和其他程序处理。
+**让 AI 帮你批量查店，不用再逐个打开后台。**<br>
+OmniShop CLI 是一款开源电商命令行工具，支持多店铺批量管理和跨平台数据查询。
 
-**[观看演示](#产品演示)** · [平台与功能](#平台与功能) · [安装教程](#安装教程) · [第一次查询](#第一次查询) · [账号管理](#账号管理) · [命令示例](#命令示例) · [读取结果](#读取结果)
+<table align="center">
+  <tr>
+    <th align="center" width="170">已支持<br><sub>查看命令</sub></th>
+    <td align="center" width="108"><a href="#抖店与飞鸽"><img src="docs/assets/platforms/douyin.png" width="32" height="32" alt="抖店"><br><strong>抖店</strong></a></td>
+    <td align="center" width="170"><a href="#拼多多"><img src="docs/assets/platforms/pinduoduo.png" width="32" height="32" alt="拼多多"><br><strong>拼多多</strong></a></td>
+    <td align="center" width="108"><a href="#快手与快语客服"><img src="docs/assets/platforms/kuaishou.png" width="32" height="32" alt="快手小店"><br><strong>快手</strong></a></td>
+    <td align="center" width="170"><a href="#旺店通"><img src="docs/assets/platforms/wangdiantong.png" width="32" height="32" alt="旺店通 ERP"><br><strong>旺店通</strong></a></td>
+  </tr>
+  <tr>
+    <th align="center">计划中<br><sub>尚未接入</sub></th>
+    <td align="center"><img src="docs/assets/platforms/taobao.png" width="32" height="32" alt="淘宝"><br>淘宝</td>
+    <td align="center"><img src="docs/assets/platforms/tmall.png" width="32" height="32" alt="天猫"><br>天猫</td>
+    <td align="center"><img src="docs/assets/platforms/jd.png" width="32" height="32" alt="京东"><br>京东</td>
+    <td align="center"><img src="docs/assets/platforms/xiaohongshu.png" width="32" height="32" alt="小红书"><br>小红书</td>
+  </tr>
+</table>
 
-[旧版升级](#旧版升级) · [常见问题](#常见问题) · [项目结构](#项目结构) · [参与开发](#参与开发) · [许可证](#许可证)
+**[观看演示](#产品演示)** · 1 分 06 秒
 
-- **只读查询**　只读取授权范围内的数据，不发送消息、不修改订单、不执行退款或开票。
-- **多店管理**　账号和会话保存在本机。可按完整店名或绑定编号选店，支持批量查询的命令还可一次查多店。
-- **独立 HTTP**　浏览器只用于登录、选店和身份复验。业务查询遇到验证要求时会停止并返回原因。
+**[让 AI 一键安装](#让-ai-一键安装)** · **[Agent Skill](.agents/skills/omnishop-cli/SKILL.md)** · **[AI 调用指南](docs/助手调用.md)** · **[平台与功能](#平台与功能)**<br>
+[安装教程](#安装教程) · [第一次查询](#第一次查询) · [账号管理](#账号管理) · [命令示例](#命令示例) · [读取结果](#读取结果) · [常见问题](#常见问题)<br>
+[旧版升级](#旧版升级) · [项目结构](#项目结构) · [参与开发](#参与开发) · [许可证](#许可证)
 
-> [!IMPORTANT]
-> **已包含拼多多和电商罗盘的[平台 SDK](#平台-sdk)。** 首次运行[安装脚本](#构建并检查安装) 会从 [GitHub Releases](https://github.com/JC0v0/OmniShop-CLI-Open/releases/tag/sqlcipher-4.22.0-r1) 下载并校验 SQLCipher 4.22.0。
+</div>
+
+## 让 AI 一键安装
+
+把下面这句话复制给**能在你电脑上运行命令的 AI 助手**，让它帮你装好工具、找到店铺。
+
+```text
+请打开 OmniShop CLI 项目（本机没有就从 https://github.com/JC0v0/OmniShop-CLI-Open 克隆），按 .agents/skills/omnishop-cli/SKILL.md 安装并验证 CLI 和 Skill，列出已绑定店铺，未绑定时引导我在本机登录选店，再按我的需求批量查询并用中文汇总。
+```
+
+首次登录、选店和安全验证由你本人在本机完成。之后说清楚**查哪些平台、哪些店、什么时间、哪些指标**，AI 就能分平台批量查询，按店汇总，并标出没查全的项目。请勿把密码或验证码发给 AI。
+
+## 核心优势
+
+**AI 直接调用**<br>
+用自然语言告诉 AI 你想查什么。能在本机运行命令的 AI 助手可以直接调用 OmniShop CLI，帮你查询、汇总和对比各店数据。你不用记命令，也不用手动导表、截图或粘贴数据。
+
+**多平台、多店铺统一管理**<br>
+在同一个工具里管理抖店、拼多多、快手小店和旺店通账号。绑定后可集中查看登录状态，按平台、店名或绑定编号选择查询范围，无需来回切换账号。
+
+**多店后台数据批量查询**<br>
+查询条件只需设一次，就能批量读取同一平台下多家店铺的数据。结果和查询状态按店铺列出，哪家没查全就跟进哪家，省去逐店打开后台、重复筛选和人工排查的步骤。
 
 ## 产品演示
 
@@ -23,7 +59,13 @@ https://github.com/user-attachments/assets/481e7715-cc96-453c-80b0-7bb6330ceeb0
 
 ## 平台与功能
 
-四个平台共六个业务入口。首次运行 `account add` 可以按数字选择平台。指定 `--platform` 时使用表中的登录平台名。点击模块名称可查看参数和指标口径。
+目前支持 **4 个平台、6 个业务入口**，可在 Windows、macOS 和 Linux 上运行。
+
+- **只读查询**　只读取授权范围内的数据，不发送消息、不修改订单、不执行退款或开票。
+- **本机管理**　账号和会话保存在本机。浏览器只用于登录、选店和身份复验。日常查询使用独立 HTTP，遇到验证要求时会停止并返回原因。
+- **结构化输出**　AI 助手、PowerShell 和其他程序都可以直接[读取 JSON 结果](#读取结果)。也可以独立使用命令行，无需接入 AI。
+
+首次运行 `account add` 可按数字选平台。指定 `--platform` 时使用表中的登录平台名。点击模块名称可查看参数和指标口径。
 
 | 模块与文档 | 登录平台 | 业务命令 | 查询范围 |
 | --- | --- | --- | --- |
@@ -54,6 +96,9 @@ https://github.com/user-attachments/assets/481e7715-cc96-453c-80b0-7bb6330ceeb0
 </details>
 
 ## 安装教程
+
+> [!IMPORTANT]
+> 仓库已包含拼多多和电商罗盘的[平台 SDK](#平台-sdk)。首次运行[安装脚本](#构建并检查安装)会从 [GitHub Releases](https://github.com/JC0v0/OmniShop-CLI-Open/releases/tag/sqlcipher-4.22.0-r1) 下载并校验 SQLCipher 4.22.0。
 
 ### 准备环境
 
@@ -122,7 +167,7 @@ bash scripts/dev.sh --setup
 
 ## 第一次查询
 
-以抖店为例，先添加账号，再查昨天的下单总量和售后申请。**登录前不用知道店名。** 下方的“示例旗舰店”只在查询时使用，请换成绑定成功后显示的完整名称。
+先绑定账号，再选择要查询的店铺和数据。**登录前不用知道店名。** 以下命令使用抖店，查询时请把“示例旗舰店”换成绑定后显示的完整店名。
 
 ### 1. 添加店铺
 
@@ -131,13 +176,17 @@ bash scripts/dev.sh --setup
 | Windows PowerShell | `.\omnishop.exe account add` | `.\omnishop.exe account add --platform douyin` |
 | macOS / Linux | `./omnishop account add` | `./omnishop account add --platform douyin` |
 
-1. 在向导里按数字选平台，或输入中文平台名。指定了 `--platform` 就会跳过这一步。
-2. 账号输入时可见。密码默认显示为星号，按 F2 可显示或隐藏，回车确认或按 Esc 取消后会清空输入行。抖店也支持手机号和短信登录。请在官网窗口完成平台要求的扫码、短信或安全验证。
-3. **首次绑定由你选店。** 只要官网显示选择页面，即使只列出一家，也请亲自选择并确认。旺店通选择企业。平台直接进入后台时，无需再操作。
-4. 等终端显示店铺或企业名称和核验结果。部分平台会自动关闭并重开登录窗口，核对身份后才保存。日常查询复用这份绑定，无需再次选店。
+1. **选择平台**。在向导里按数字选平台，或输入中文平台名。指定了 `--platform` 就会跳过这一步。
+2. **登录并验证**。账号输入时可见。密码默认显示为星号，按 <kbd>F2</kbd> 可显示或隐藏，回车确认或按 <kbd>Esc</kbd> 取消后会清空输入行。抖店也支持手机号和短信登录。请在官网窗口完成平台要求的扫码、短信或安全验证。
+3. **选择店铺或企业**。首次绑定时，只要官网显示选择页面，即使只列出一家，也请亲自选择并确认。旺店通选择企业。平台直接进入后台时，无需再操作。
+4. **核对绑定结果**。等终端显示店铺或企业名称和核验结果。部分平台会自动关闭并重开登录窗口，核对身份后才保存。日常查询复用这份绑定，无需再次选店。
 
 > [!NOTE]
-> Windows 使用当前用户的 DPAPI 保护密钥。macOS 和 Linux 首次为每个平台建库时，另需设置 16 至 512 字节的本地库口令。要用一条命令读取多个平台，各库需使用同一个独立口令。请勿使用平台登录密码。程序不会保存本地库口令，遗失后无法恢复。换系统请重新绑定。
+> **Windows** 使用当前用户的 DPAPI 保护密钥。
+>
+> **macOS 和 Linux** 首次为每个平台建库时，另需设置 16 至 512 字节的本地库口令。要用一条命令读取多个平台，各库需使用同一个独立口令。请勿使用平台登录密码。**程序不会保存本地库口令，遗失后无法恢复。**
+>
+> 更换操作系统后，请重新绑定账号。
 
 ### 2. 确认绑定并查询
 
@@ -155,7 +204,8 @@ bash scripts/dev.sh --setup
 ./omnishop douyin get "orders.daily,aftersales.daily" --shop "示例旗舰店"
 ~~~
 
-在 `data.accounts` 中核对店名 `shop`、绑定编号 `binding` 和上次记录的会话状态 `httpHealth`。遇到同名店铺，请用 `--binding` 和完整编号代替 `--shop`。多个查询项用逗号分隔，整组放在引号里。日报按北京时间计算。
+- **确认店铺**　查看第一条命令返回的 `data.accounts`，核对店名 `shop`、绑定编号 `binding` 和上次记录的会话状态 `httpHealth`。遇到同名店铺，请用 `--binding` 和完整编号代替 `--shop`。
+- **查询日报**　第二条命令按北京时间查询。多个查询项用逗号分隔，整组放在引号里。
 
 ## 账号管理
 
@@ -260,11 +310,14 @@ $id = '替换为抖店绑定编号'
 .\omnishop.exe kuaishou cs sale --shop "示例快手店" --page 2 --page-size 10
 ~~~
 
-快语还支持 `core`、`core-trend`、`efficiency`、`realtime`、`consult` 和 `task`。`realtime` 查询当天实时数据。`examine` 和 `sale` 只返回请求的页，汇总个人数据时请排除 `seller: true` 的店铺行。可以用 `staff` 返回的 `staffId` 筛选销售记录。`--staff-id` 只筛选 `sale` 的明细，顶部卡片仍为店铺口径。
+快语还支持 `core`、`core-trend`、`efficiency`、`realtime`、`consult` 和 `task`。其中 `realtime` 查询当天实时数据。
+
+- **分页与汇总**　`examine` 和 `sale` 只返回请求的页。汇总个人数据时请排除 `seller: true` 的店铺行。
+- **按客服筛选**　将 `staff` 返回的 `staffId` 传给 `--staff-id`。该参数只筛选 `sale` 的明细，顶部卡片仍为店铺口径。
 
 ### 旺店通
 
-首次添加时依次输入**卖家账号（主账号）**、**用户账号（登录名或手机号）**和**用户密码**。两个账号输入时可见，密码默认显示星号，按 F2 可切换显示。请在官网完成验证和企业选择。若登录按钮不可用，按终端提示手动完成登录。程序只保存核验后的企业会话。
+首次添加时依次输入**卖家账号（主账号）**、**用户账号（登录名或手机号）**和**用户密码**。两个账号输入时可见，密码默认显示星号，按 <kbd>F2</kbd> 可切换显示。请在官网完成验证和企业选择。若登录按钮不可用，按终端提示手动完成登录。程序只保存核验后的企业会话。
 
 ~~~powershell
 .\omnishop.exe account add --platform wdt
@@ -281,9 +334,9 @@ $id = '替换为抖店绑定编号'
 .\omnishop.exe wdt sales-analysis --part detail --page 1 --page-size 20
 ~~~
 
-只有一个企业绑定时可以省略编号。多企业使用 `--binding` 选择企业，销售分析里的 `--shop-id` 用来筛选企业内的店铺。
-
-库存支持按仓库、条码、货品、规格、供应商和库存阈值等条件查找。`--keyword` 用于模糊匹配规格名称，查条码用 `--barcode`。`--fields` 只筛选 `data.items`，完整分页响应仍在 `data.page`。`data.totalPages` 按 `--filter-json` 合并后的 `pageSize` 计算。接口报错或数据结构异常时命令以非零状态退出。详见[旺店通库存筛选与返回字段](docs/旺店通CLI.md#库存筛选)。
+- **企业与店铺**　只有一个企业绑定时可以省略编号。多企业使用 `--binding` 选择企业，销售分析里的 `--shop-id` 用来筛选企业内的店铺。
+- **库存筛选**　支持按仓库、条码、货品、规格、供应商和库存阈值等条件查找。`--keyword` 用于模糊匹配规格名称，查条码用 `--barcode`。
+- **字段与分页**　`--fields` 只筛选 `data.items`，完整分页响应仍在 `data.page`。`data.totalPages` 按 `--filter-json` 合并后的 `pageSize` 计算。接口报错或数据结构异常时命令以非零状态退出。详见[旺店通库存筛选与返回字段](docs/旺店通CLI.md#库存筛选)。
 
 ## 读取结果
 
@@ -352,6 +405,7 @@ Rust 负责命令解析、账号管理和平台调用。Node.js 模块按平台�
 
 ~~~text
 OmniShop-CLI-Open/
+├── .agents/skills/omnishop-cli/  Agent 调用流程、安装指引和分平台查询说明
 ├── Cargo.toml             Rust 工程入口
 ├── package.json           Node.js 依赖与测试命令
 ├── src/
@@ -401,3 +455,13 @@ pwsh -File .\scripts\dev.ps1 -Test
 ## 许可证
 
 本项目自有代码采用 [Apache License 2.0](LICENSE)（`Apache-2.0`），版权归属见 [NOTICE](NOTICE)。第三方平台 SDK 的权利归各自权利人所有，使用和再分发请遵守相应平台的授权条款。
+
+<details>
+<summary>平台图标来源</summary>
+
+平台名称和图标仅用于说明接入状态，相关权利归各自权利人所有。
+
+- 已支持 · [抖店](https://fxg.jinritemai.com/) · [拼多多](https://mms.pinduoduo.com/login/) · [快手小店](https://s.kwaixiaodian.com/) · [旺店通](https://www.wangdian.cn/)
+- 计划支持 · [淘宝](https://www.taobao.com/) · [天猫](https://www.tmall.com/) · [京东](https://www.jd.com/) · [小红书](https://www.xiaohongshu.com/)
+
+</details>
